@@ -171,7 +171,8 @@ export function facadeDetails({ box, p }, w, cable) {
     box(0.27, y - 0.66, 0.25, 0.078, 0.99, 0.08, iron)
   }
   for (let j = 0; j < 4; j++) {
-    const y = 6 + rr() * 28
+    const height = 6 + rr() * 28
+    const y = height > 16.8 && height < 18.9 ? height + 2.2 : height
     cable(p(0.05, y, 0.56), p(w - 0.25, y + 0.32, 0.59), 0.015, 0.56, iron, 11)
   }
 }

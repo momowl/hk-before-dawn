@@ -18,9 +18,16 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   await page.goto(
-    process.env.LIVE ? 'http://127.0.0.1:5173/' : pathToFileURL('dist/Mei-On-Street.html').href,
+    process.env.LIVE
+      ? 'http://127.0.0.1:5173/'
+      : pathToFileURL('dist/Mei-On-Street.html').href + '?check',
   )
   await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: 60000 })
+  if (!process.env.LIVE) {
+    const report = JSON.parse(await page.locator('body').getAttribute('data-sight'))
+    console.log(report)
+    assert.equal(report.clear, 9)
+  }
   async function snap(name) {
     await page.evaluate(
       () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),

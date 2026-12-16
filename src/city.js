@@ -1,3 +1,4 @@
+import { focusBay, opposite } from './opposite.js'
 import buildings from '../data/buildings.json'
 import { builder } from './geometry.js'
 import { random, stores } from './art.js'
@@ -16,7 +17,8 @@ export function model(rects) {
   const metal = '292738',
     pipes = '76625c'
   let shopIndex = 0
-  const lights = []
+  const lights = [],
+    windows = {}
   function shop({ p, box, panel, blade }, x, w, id, hero) {
     box(x, 1.98, 0.08, w, 3.96, 0.22, '272030')
     box(x - w * 0.5 + 0.12, 1.83, 0.27, 0.34, 3.66, 0.46, pick(plaster))
@@ -163,6 +165,9 @@ export function model(rects) {
             const wide = step * (hero ? 0.81 : 0.71),
               high = rise * (hero ? 0.62 : 0.55),
               sill = y + 0.81
+            const side = hero && focusBay(b.name, p, a, i)
+            // Keep the same random draws even when replacing a standard bay.
+            if (side) pen.layer('temporary')
             let d = 0.04
             if (hero) {
               d = r() < 0.43 ? 0.44 : 0.22
@@ -216,11 +221,15 @@ export function model(rects) {
                   )
                 }
             }
+            if (side) {
+              windows[side] = opposite(pen, F, side, a, sill, wide, high)
+              layer(b.name + ' · windows')
+            }
           }
         }
       }
   }
   street(pen, r)
   landmark(pen, lights)
-  return { geo: pen.finish(), lights }
+  return { geo: pen.finish().filter((g) => g.name !== 'temporary'), lights, windows }
 }

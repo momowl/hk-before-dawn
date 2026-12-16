@@ -1,3 +1,4 @@
+import { checkViews } from './opposite.js'
 import * as T from 'three'
 import { atlas } from './art.js'
 import { model } from './city.js'
@@ -15,8 +16,36 @@ const canvas = document.createElement('canvas')
 document.body.prepend(canvas)
 async function start() {
   const { texture, rects } = atlas(),
-    { geo, lights } = model(rects)
+    { geo, lights, windows } = model(rects)
+  const { north, south } = windows
+  shots.push(['北窗', north.eye, south.eye, 28], ['南窗', south.eye, north.eye, 28])
+  if (new URLSearchParams(location.search).has('check')) {
+    document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
+  }
   const { draw, camera, resize, dawn } = await renderer(canvas, texture, geo, lights)
+  const touch = matchMedia('(pointer:coarse)').matches
+  const stick = $('#stick'),
+    knob = stick.firstElementChild
+  const joystick = new T.Vector2()
+  function steer(e) {
+    if (!stick.hasPointerCapture(e.pointerId)) return
+    const b = stick.getBoundingClientRect()
+    joystick
+      .set((e.clientX - b.left) / b.width - 0.5, (e.clientY - b.top) / b.height - 0.5)
+      .multiplyScalar(3.1)
+      .clampLength(0, 1)
+    knob.style.transform = 'translate(' + joystick.x * 30 + 'px,' + joystick.y * 30 + 'px)'
+  }
+  stick.onpointerdown = (e) => {
+    stick.setPointerCapture(e.pointerId)
+    steer(e)
+  }
+  stick.onpointermove = steer
+  stick.onlostpointercapture = () => {
+    joystick.set(0, 0)
+    knob.style.transform = ''
+  }
+  if (touch) $('#tip').textContent = '左下搖桿移動　拖動畫面環視　雙擊隱藏或顯示'
   const keys = new Set(),
     direction = new T.Vector3()
   let previous = performance.now(),
@@ -65,18 +94,20 @@ async function start() {
     $('#light').textContent = dawn.value ? '破曉' : '藍調'
     dirty = true
   }
-  $('#export').onclick = async () => {
-    const btn = $('#export')
-    btn.disabled = true
-    btn.textContent = '匯出中…'
-    try {
-      const { exportModel } = await import('./export.js')
-      await exportModel(geo, texture)
-    } finally {
-      btn.disabled = false
-      btn.textContent = '匯出 GLB'
+  if (import.meta.env.MODE === 'public') $('#export').remove()
+  else
+    $('#export').onclick = async () => {
+      const btn = $('#export')
+      btn.disabled = true
+      btn.textContent = '匯出中…'
+      try {
+        const { exportModel } = await import('./export.js')
+        await exportModel(geo, texture)
+      } finally {
+        btn.disabled = false
+        btn.textContent = '匯出 GLB'
+      }
     }
-  }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
     pointer = [e.clientX, e.clientY]
@@ -105,7 +136,7 @@ async function start() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     keys.add(e.code)
     if (e.repeat) return
-    if ('12345'.includes(e.key)) view(Number(e.key) - 1)
+    if ('1234567'.includes(e.key)) view(Number(e.key) - 1)
     if (e.code === 'KeyH') hide()
     if (e.code === 'KeyF') walking(!walk)
     if (e.code === 'KeyL') $('#light').click()
@@ -125,9 +156,9 @@ async function start() {
     const dt = Math.min(0.075, (now - previous) / 1000)
     previous = now
     const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
-    direction.set(axis('D', 'A'), walk ? 0 : axis('E', 'Q'), axis('S', 'W'))
+    direction.set(axis('D', 'A') + joystick.x, walk ? 0 : axis('E', 'Q'), axis('S', 'W') + joystick.y)
     if (direction.lengthSq()) {
-      direction.normalize().applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
+      direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
       const old = pos.clone()
       pos.addScaledVector(direction, dt * (keys.has('ShiftLeft') ? 10 : 3.5))
       pos.y = T.MathUtils.clamp(pos.y, 0.46, 175)
@@ -150,7 +181,8 @@ async function start() {
     requestAnimationFrame(animate)
   }
   const query = new URLSearchParams(location.search)
-  view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, 4))
+  view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, shots.length - 1))
+  if (touch && !query.has('view')) walking(true)
   if (query.has('clean')) hide()
   draw()
   $('#load').remove()
@@ -159,5 +191,5 @@ async function start() {
 }
 start().catch((e) => {
   console.error(e)
-  $('#load').textContent = '載入失敗 · ' + e.message
+  $('#load').textContent = '請使用支援 WebGL 2 的瀏覽器開啟 · ' + e.message
 })

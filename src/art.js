@@ -207,6 +207,34 @@ export function atlas() {
     text('安', 192, 495, 292, '#ffe0b4', 330)
     text('M E I   O N', 192, 685, 49, '#ffcd99', 309)
   })
+  for (let i = 0; i < 2; i++)
+    tile(i ? 'amber' : 'cyan', 3650, 3328 + i * 375, 440, 370, (w, h) => {
+      const gradient = g.createRadialGradient(215, 217, 7, 226, 217, 240)
+      gradient.addColorStop(0, i ? '#fff0aa' : '#bdfff1')
+      gradient.addColorStop(0.54, i ? '#ff9b48' : '#46bdcc')
+      gradient.addColorStop(1, i ? '#8f3345' : '#1b4565')
+      g.fillStyle = gradient
+      g.fillRect(0, 0, w, h)
+      fill('#3013318a', 0, 0, w, 66)
+      fill('#391e39b5', 0, 309, w, 67)
+      for (let j = 0; j < 14; j++) {
+        fill(i ? '#a92f3b8f' : '#0e415f9f', j * 6, 0, 2 + r() * 13, h)
+        fill(i ? '#84264299' : '#153759bf', w - j * 5, 0, 3 + r() * 13, h)
+      }
+      for (let j = 0; j < 10; j++) fill('#32162e88', 104 + j * 9, 262 + r() * 33, 8, 66)
+      const x = i ? 275 : 185
+      fill('#332035', x - 3, 216, 6, 101)
+      fill('#392131', x - 31, 303, 62, 10)
+      g.beginPath()
+      g.moveTo(x - 26, 163)
+      g.lineTo(x + 26, 163)
+      g.lineTo(x + 51, 220)
+      g.lineTo(x - 51, 220)
+      g.closePath()
+      g.fillStyle = i ? '#ffefaf' : '#ddfff3'
+      g.fill()
+      fill('#fffbea', x - 46, 217, 92, 5)
+    })
   tile('white', 3500, 3600, 128, 128, () => {})
   const texture = new T.CanvasTexture(g.canvas)
   texture.anisotropy = 4

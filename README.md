@@ -1,16 +1,20 @@
 # 九龍未明 · 美安街
 
+[打开公开试玩版](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) · [南窗视角](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=7) · [English](#english)
+
 沿着大角咀美安街走过 83 米，从乐群街望向大角咀道。按 **4** 看两排楼宇怎样把天光收窄成一条线，再按 **1** 回到街面。切换 **L**，可以看见同一块搪瓷招牌在蓝调和破晓时怎样照亮窗框。
 
 ![街口，蓝调](docs/blue.jpg)
 
 ## 打开街区
 
-下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。选择右上角「匯出 GLB」即可得到米制模型，约 44 MiB。
+手机用左下角摇杆移动，拖动画面环视，双击切换界面。可用桌面键盘或手机底部按钮切换机位。公开版为场景试玩。
+
+需要导出模型时，下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。选择右上角「匯出 GLB」即可得到米制模型，约 44 MiB。
 
 | 操作 | 效果 |
 |---|---|
-| 1 至 5 | 街口、骑楼、对窗、天台俯看、街区鸟瞰 |
+| 1 至 7 | 街口、骑楼、对窗、天台俯看、街区鸟瞰、北窗、南窗 |
 | 拖动、滚轮、R | 环视、调视野、还原视野 |
 | WASD、Shift | 前后左右移动、加速 |
 | F | 在步行与自由飞行间切换。步行限制于主街，避让三辆的士 |
@@ -34,6 +38,14 @@
 
 沿街支架、窗台、冷气机、晾衣架、管线、屋顶设施、的士和店面通过独立几何生成。原创灯箱和店名设定在虚构的近未来。幕墙与楼体按原始折线布置，路缘、车位、窗格、天台和招牌等细节属于美术设计。道路按平面近似，背景的街道和建筑仅用于构图。街区目前可供勘景，尚无可进入的室内、完整碰撞或剧情任务。
 
+### 每次循环，第一眼看见谁？
+
+北侧青窗与南侧金窗各挂着一只红纸鸟。按 **6** 和 **7** 看同一条街的两个方向。我们把相距约 13.74 米的两个窗外机位作为游戏开场的候选位置，室内暂用绘制的光影表现。有关取景与隔窗视线的依据见[外景研究记录](docs/sources.md#外景第二轮)。
+
+| 从北窗望向南窗 | 从南窗望向北窗 |
+| --- | --- |
+| ![金窗](docs/north.jpg) | ![青窗](docs/south.jpg) |
+
 ![窗间视角](docs/windows.jpg)
 
 ## 渲染
@@ -41,7 +53,7 @@
 - **静态遮挡**　沿建筑高度栅格检测 16 个方位、3 个仰角斜率，另存两个方向的直射可见度。有效区域约 144 × 96 × 54 米。固定场景数据在 public/sky.bin 中。
 - **灯光与表面**　按灯箱位置在半米间距的三维网格中累加染色。窗光、污迹与笔触固定在世界或立面坐标。招牌及窗户共享一张程序绘制的 4096 像素方形图集。
 - **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
-- **GLB**　共 20 个网格，403,251 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
+- **GLB**　共 22 个网格，405,087 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
 
 ![从天台高度俯看](docs/rooftop.jpg)
 
@@ -54,16 +66,28 @@ npm ci
 npm run dev
 npm test
 npm run build
+npm run site
 npm run offline
 ```
 
 离线构建写入 dist/Mei-On-Street.html。更新仓库里的预览前，将它复制到 preview/ 下。测试脚本使用本地 Google Chrome，检查网页渲染、移动与导出。截图和 GLB 写入 .cache/。
 
 ```sh
-node tools/capture.mjs 1 2 3 4 5 1 l glb
+node tools/capture.mjs 6 7 1 2 3 4 5 1 l glb
 node tools/check.mjs .cache/Mei-On-Street.glb
 ```
 
 建筑生成见 [city.js](src/city.js)，市政设施和的士见 [street.js](src/street.js)，立面及招牌几何见 [props.js](src/props.js)，招牌内容与图集见 [art.js](src/art.js)，光照及画风见 [render.js](src/render.js)。
 
 © 香港特别行政区政府及有关机构，地政总署经 [CSDI Portal](https://portal.csdi.gov.hk/) 提供楼宇资料，政府及有关机构保留资料及副本的知识产权。街道 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，经 [OpenFreeMap](https://openfreemap.org/) 与 [OpenMapTiles](https://openmaptiles.org/) 取得。
+
+
+## English
+
+[Walk through Mei On Street](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in Tai Kok Tsui, Kowloon. This is an interactive environment study with two lighting conditions, seven camera stations and a free camera. Use WASD and drag, or use the touch joystick. Keys 6 and 7 show two facing windows. The offline build also exports a GLB. There are no missions or accessible rooms yet.
+
+## License
+
+Original source code in src/, tools/ and index.html is available under the [MIT License](LICENSE). Geographic data, derived building and street data, and external dependencies retain their separate terms. See [data sources and attribution](docs/sources.md) before redistribution. Three.js is bundled under its [MIT license](https://github.com/mrdoob/three.js/blob/r180/LICENSE).
+
+原创代码采用 MIT 许可证。地图、楼宇及其衍生数据和第三方依赖沿用各自的使用条件。分发场景时请保留[来源及署名](docs/sources.md)。

@@ -40,3 +40,11 @@ npm test
 ee9ced6094df1a7519f061616471d0348146b67810526cf11bc03271d19da35b  meion.json
 ebf2e4ef90e1d82e9cf44a1928908c0a167a70f00e98a6911fc0aa25ff9ca22b  osm.pbf
 ```
+
+## 外景第二轮
+
+[南华早报的导演访谈](https://sc.mp/y9pfyz)提及柏林一间能望见邻居的公寓和一张九龙照片。美安街有[媒体辨认的街景对照](https://coconuts.co/hongkong/lifestyle/6-locations-in-hong-kong-that-inspired-netflixs-love-death-robots/)，未找到主创指认开场双方窗户地址的证据。这里把中英楼和中美楼设为每轮第一次看见对方的候选位置，属于原创空间设计。
+
+1. **立面笔触**　[befores & afters 的导演访谈](https://beforesandafters.com/2019/05/06/director-alberto-mielgo-reveals-all-about-those-crazy-visuals-in-the-witness/)讲到只保留一眼能捕捉到的信息。[Chaos 访谈第 9 页](https://static.chaos.com/documents/assets/000/000/202/original/Transcript__Podcast__273___Alberto_Mielgo_%E2%80%94_Director__LD_R%E2%80%99s_%E2%80%9CThe_Witness%E2%80%9D_-_Google_Docs.pdf#page=9)说明了绘制背景和斜置画面的做法。玩家能自由移动，故将方向性笔触、剥落和雨痕固定在世界坐标，大色块用于辨认楼面，细笔触集中在近景。
+2. **晨光**　保留楼宇高度网格的遮挡结果。每次载入场景另从固定太阳方向渲染一次静态深度图，包含窗台、灯箱、电线与雨棚。基于镜头至表面的十个采样点计算逆光散射。太阳角度、雾色、窗光为美术设定，未对应实际时刻。
+3. **隔窗视线**　两侧均取地铺以上第五排窗，北侧中英楼青窗、南侧中美楼金窗，镜头高约 17.58 和 17.47 米，斜距约 13.74 米。测试发现早期有架空线穿过视线，调整了虚构管线。当前在视点左右各 16 厘米、上下各 15 厘米范围取九条平行射线，全部通过。测试仅说明视点之间无遮挡。当前只有外挑窗、窗扇、遮阳篷、盆栽和纸鸟，室内光影为图集。如果剧情后续需要，优先做这两扇窗背后各一间房并复用楼梯模块。

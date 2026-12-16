@@ -119,7 +119,8 @@ export function street(pen, r) {
     const x = -33 + i * 5.3,
       z = i % 2 ? -6.94 : 5.3
     if (i % 4 === 0) continue
-    const y = 6.7 + r() ** 2 * 18
+    const sampled = 6.7 + r() ** 2 * 18
+    const y = i === 5 ? sampled + 2.7 : sampled
     for (let j = 0; j < 2 + r() * 4; j++)
       cable(
         [x, y + j * 0.1, z],

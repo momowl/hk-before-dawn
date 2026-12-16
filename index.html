@@ -13,12 +13,31 @@ small{font:11px monospace;letter-spacing:.12em}a{color:inherit;text-decoration:n
 #credit{position:absolute;bottom:4px;right:8px;font-size:10px;opacity:.8}
 strong{color:#ffdb98}#load{position:fixed;inset:0;display:grid;place-content:center;letter-spacing:.3em;background:#15172b}
 @media(max-width:760px){header,footer{align-items:start;flex-direction:column}button{padding:8px}#tip{font-size:11px}#credit{font-size:8px}}
+
+#stick{display:none}
+button{font-size:14px}
+#tip{font-size:14px}
+#shots{flex-wrap:wrap}
+@media(pointer:coarse){
+#stick{position:absolute;display:grid;place-items:center;left:6vw;bottom:calc(108px + env(safe-area-inset-bottom));width:96px;height:96px;border:1px solid #fff6;border-radius:50%;background:#160d2638;pointer-events:auto;touch-action:none}
+#stick span{width:35px;height:35px;border-radius:50%;background:#fff6eabf;box-shadow:0 4px 16px #150b2a55}
+}
+@media(max-width:1050px),(pointer:coarse){
+footer{flex-direction:column;align-items:start;bottom:calc(24px + env(safe-area-inset-bottom));gap:6px}
+#tip{font-size:12px}
+header{top:calc(12px + env(safe-area-inset-top))}
+#shots button{padding:9px 7px;letter-spacing:0}
+#shots{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:94vw}
+#credit{font-size:9px;bottom:calc(5px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){#shots button{font-size:12px;padding:10px 4px;flex-grow:1}#shots{width:94vw}#credit{font-size:8px}}
+@media(max-height:490px){header{flex-direction:row}#tip{display:none}#stick{bottom:77px;width:86px;height:86px}}
 </style></head>
 <body>
 <main>
-<header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET</small></div>
+<header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET · 場景試玩</small></div>
 <nav><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
-<footer><nav id="shots"></nav><div id="tip">拖動環視　WASD 移動　Q / E 升降　H 隱藏介面</div></footer>
+<div id="stick" aria-label="移動搖桿"><span></span></div><footer><nav id="shots"></nav><div id="tip">拖動環視　WASD 移動　Q / E 升降　H 隱藏介面</div></footer>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://portal.csdi.gov.hk/">© 香港特區政府及有關機構 · 地政總署 CSDI</a></div>
 </main><div id="load">正在走進美安街 …</div>
 <script type="module" src="/src/main.js"></script></body></html>
