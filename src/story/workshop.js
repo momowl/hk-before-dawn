@@ -111,6 +111,37 @@ function material(map, art) {
         }
         col*=shade;
       }
+      if(p.z>7.04 && p.z<12.69 && p.x> -2.04 && p.x<1.22){
+        // Every half landing has a rear window. Project the ironwork onto the
+        // adjacent wall, handrails and steps in the same coordinate system.
+        float dist=max(0.,12.38-p.z);
+        float u=p.x-.289+.26*dist;
+        float v=p.y+.48*dist+.068;
+        float floorIndex=clamp(floor(-v/2.955+.5),0.,4.);
+        v+=2.955*floorIndex+step(3.5,floorIndex)*.512;
+        float blur=.009+dist*.012;
+        float opening=1.-smoothstep(-blur,blur,max(abs(u)-.606,abs(v)-.89));
+        float vertical=smoothstep(.009,.017+blur,abs(fract(u/.163+.5)-.5)*.163);
+        float transom=smoothstep(.013,.028+blur,abs(fract(v/.576+.5)-.5)*.576);
+        float glass=opening*mix(.13,1.,vertical*transom);
+        float pool=(1.-smoothstep(.11,3.92,dist))*max(.23,1.-.32*abs(u));
+        float facing=.37+.63*max(0.,dot(N,normalize(vec3(.26,.48,1.))));
+        float grunge=stamp(plane*vec2(21.,32.))+.65*stamp(plane*vec2(78.,44.));
+        float skin=1.-smoothstep(.015,.055,min(abs(p.x+1.868),abs(p.x-1.068)));
+        float along=fract((p.y+.001)/2.955)*2.955;
+        if(skin>.05 && along<1.13){
+          vec2 cell=fract(vec2(p.z,along)/vec2(.29,.159));
+          float tile=smoothstep(.016,.031,min(cell.x,cell.y));
+          col*=.55+.43*tile+grunge*.19;
+        }
+        float age=1.-smoothstep(.07,.59,along+.14*grunge);
+        col*=.86+.19*grunge-.37*age*skin;
+        col+=pool*(base+.17)*vec3(.235,.321,.365);
+        col+=glass*facing*(vec3(.254,.21,.149)+vec3(.67,.593,.45)*base);
+        if(abs(p.z-12.41)<.041)col+=vec3(.29,.316,.323)*opening;
+        float landingLight=(1.-smoothstep(7.,8.93,p.z))*(.5+.5*cos(2.126*p.y));
+        col+=landingLight*vec3(.063,.142,.136);
+      }
       if(p.z< -2.){
         col=base*(.76+.25*max(0.,N.z)+marks);
         col+=vec3(.96,.36,.11)*max(0.,-N.x)*.55;

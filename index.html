@@ -49,6 +49,8 @@ body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234
 #hint{font-size:13px;color:#fff5de}
 #verb,#fast{position:absolute;bottom:7vh;right:3vw;min-width:118px;padding:10px 14px;background:#bbd2d1;color:#231930;font-weight:650}
 #verb[disabled]{visibility:hidden}
+#dash{position:absolute;right:3vw;bottom:calc(7vh + 55px);min-width:118px;border:1px solid #fce0ac80;background:#171a27cc}
+#dash.active{color:#241923;background:#ffcc83}
 #fast{color:#fff4df;background:#21172dbb}
 #verb:hover{background:#fff0cd}
 .locked{display:none!important}
@@ -58,6 +60,7 @@ body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234
 #bar{bottom:2vh}
 #hint{font-size:11px}
 #angles{bottom:calc(3vh + 18px);max-width:94vw}
+#dash{bottom:calc(4vh + 127px);min-width:0;padding:10px 15px}
 #angles button{font-size:13px;padding:9px 10px}
 #verb,#fast{bottom:calc(4vh + 75px);min-width:0;padding:10px 15px;font-size:14px}
 }
@@ -71,7 +74,7 @@ body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234
 <header><div><small>九龍未明　/　<span id="clock">06:17</span></small><b id="place">美安旅館　507</b></div>
 <nav><button id="turn">轉身</button><button id="outside">街區漫遊</button></nav></header>
 <nav id="angles" aria-label="選擇機位"></nav><div id="bar"><div id="hint"></div></div>
-<button id="verb"></button><button id="fast" hidden>跳到地下</button></section>
+<button id="dash" aria-pressed="false" hidden>快跑</button><button id="verb"></button><button id="fast" hidden>跳到地下</button></section>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://portal.csdi.gov.hk/">© 香港特區政府及有關機構 · 地政總署 CSDI</a></div>
 </main><div id="load">正在走進美安街 …</div>
 <script type="module" src="/src/main.js"></script></body></html>

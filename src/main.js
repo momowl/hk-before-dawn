@@ -174,7 +174,7 @@ async function start() {
     const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
     direction.set(axis('D', 'A') + joystick.x, walk ? 0 : axis('E', 'Q'), axis('S', 'W') + joystick.y)
     if (playing()) {
-      if (game.update(dt)) dirty = true
+      if (game.update(dt, keys.has('ShiftLeft') || keys.has('ShiftRight'))) dirty = true
       const turn = Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))
       if (turn && game.canLook()) {
         camera.rotation.y += turn * dt * 2.2
@@ -183,7 +183,7 @@ async function start() {
       if (direction.lengthSq()) {
         direction.y = 0
         direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
-        if (game.walk(direction.multiplyScalar(dt * 2.4))) dirty = true
+        if (game.walk(direction.multiplyScalar(dt * game.speed()))) dirty = true
       }
     } else if (direction.lengthSq()) {
       direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)

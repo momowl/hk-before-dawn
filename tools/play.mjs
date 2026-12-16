@@ -48,7 +48,7 @@ try {
     await tap('#verb')
   }
   const angles = p.locator('#angles button')
-  assert.equal(await angles.count(), 9)
+  assert.equal(await angles.count(), 11)
   for (const [i, name] of [
     'room',
     'desk',
@@ -58,6 +58,8 @@ try {
     'bag',
     'window',
     'twin',
+    'stairs',
+    'turn',
     'door',
   ].entries()) {
     const b = angles.nth(i)
@@ -69,10 +71,15 @@ try {
   if (process.argv.includes('review')) {
     assert.deepEqual(errors, [])
   } else {
-    await step('開房門')
-    await step('穿過房門', 'open')
-    await step('開防火門', 'corridor')
-    await step('進入樓梯')
+    if (process.argv.includes('direct')) {
+      await tap('#angles button:nth-child(9)')
+      await snap('direct')
+    } else {
+      await step('開房門')
+      await step('穿過房門', 'open')
+      await step('開防火門', 'corridor')
+      await step('進入樓梯')
+    }
     if (process.argv.includes('walk')) {
       // Walk one full switchback using the actual WASD handler, then hand off.
       await p.waitForFunction(
@@ -104,8 +111,21 @@ try {
       assert.match(await p.locator('#place').textContent(), /4 \/ F/)
       console.log('First floor transition with WASD OK')
     }
+    if (process.argv.includes('run')) {
+      await tap('#dash')
+      assert.equal(await p.locator('#dash').getAttribute('aria-pressed'), 'true')
+    }
     await step('自動下樓', 'stair')
     if (!process.argv.includes('full')) await tap('#fast')
+    else
+      for (let i = process.argv.includes('walk') ? 3 : 4; i > 0; i--) {
+        await p.waitForFunction(
+          (n) => document.querySelector('#place').textContent.includes(n + ' / F'),
+          i,
+        )
+        console.log('Landing ' + i + 'F')
+        await snap('landing' + i)
+      }
     await step('開大堂門', 'ground')
     await step('走到美安街', 'lobby')
     await p.waitForSelector('#restart')

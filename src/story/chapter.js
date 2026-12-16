@@ -4,20 +4,20 @@ import { room } from './bedroom.js'
 import { landing, heights, high, low, mid, back, front, stairY } from './landing.js'
 const $ = (s) => document.querySelector(s)
 const clamp = T.MathUtils.clamp
-function chime() {
+function chime(step = false) {
   if (!window.AudioContext) return
   const c = (chime.ctx ??= new AudioContext())
   if (c.state === 'suspended') c.resume().catch(() => {})
-  for (const [i, freq] of [121, 78].entries()) {
+  for (const [i, freq] of (step ? [93, 218] : [121, 78]).entries()) {
     const osc = c.createOscillator(),
       g = c.createGain(),
-      t = c.currentTime + i * 0.1
+      t = c.currentTime + i * (step ? 0.029 : 0.1)
     osc.type = 'triangle'
     osc.frequency.value = freq
     osc.frequency.exponentialRampToValueAtTime(freq * 0.32, t + 0.18)
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.046, t + 0.009)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.43)
+    g.gain.exponentialRampToValueAtTime(step ? (i ? 0.01 : 0.032) : 0.046, t + 0.009)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (step ? 0.24 : 0.43))
     osc.connect(g).connect(c.destination)
     osc.start(t)
     osc.stop(t + 0.45)
@@ -40,6 +40,8 @@ const shots = [
     '美安旅館　／　507　對面',
     83,
   ],
+  ['樓梯間', [0.35, 1.56, 8.11], [0.197, -0.475, 11.712], 78, '美安旅館　／　五樓梯間', 93],
+  ['轉角', [-1.331, 0.0825, 11.935], [-1.009, -1.721, 7.39], 76, '美安旅館　／　折返平台', 86],
   ['樓道', [0.36, 1.55, 3.165], [0.36, 1.39, 5], 65, '美安旅館　／　507', 76],
 ]
 export async function chapter(engine, street) {
@@ -59,6 +61,27 @@ export async function chapter(engine, street) {
   interior.add(hotel, twin)
   const hallIndex = shots.length - 1
   const state = { enabled: true, busy: false }
+  let stride = 0,
+    run = false,
+    shift = false
+  const dash = $('#dash')
+  const fast = () => run || shift
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const running = () => zone() === 'stair' && level < 5 && fast()
+  dash.onclick = () => {
+    run = !run
+    dash.classList.toggle('active', run)
+    dash.setAttribute('aria-pressed', String(run))
+    dash.textContent = run ? '慢行' : '快跑'
+  }
+  function footsteps(distance) {
+    if (distance < 0.00001) return
+    const previous = Math.floor(stride)
+    stride += distance / (fast() ? 0.73 : 0.578)
+    if (Math.floor(stride) > previous) chime(true)
+    if (!reduced.matches) camera.position.y += Math.sin(Math.PI * stride * 2) * (fast() ? 0.034 : 0.013)
+  }
+
   const verb = $('#verb'),
     place = $('#place'),
     hint = $('#hint'),
@@ -95,6 +118,13 @@ export async function chapter(engine, street) {
   function ready() {
     state.busy = false
     const z = zone()
+    hint.textContent = matchMedia('(pointer:coarse)').matches
+      ? z === 'stair'
+        ? '搖桿移動 · 拖動轉向 · 點快跑加速'
+        : '拖動環視 · 搖桿移動 · 橫滑選景'
+      : z === 'stair'
+        ? 'WASD 移動　Shift 快跑　拖動轉向　E 行動'
+        : '拖動環視　WASD 移動　滾輪變焦　E 行動'
     if (z === 'room') {
       place.textContent = shots[index][4]
       if (index === hallIndex)
@@ -202,7 +232,46 @@ export async function chapter(engine, street) {
     const at = (x, z, y) => [x, y + 1.56, z]
     async function leg(p, target, time) {
       if (skip) return
-      await focus(p, target, 70, time)
+      const from = local(),
+        q = camera.quaternion.clone(),
+        f = camera.fov
+      placeEye(p)
+      look(target)
+      const end = camera.quaternion.clone()
+      placeEye(from)
+      camera.quaternion.copy(q)
+      const distance = Math.hypot(p[0] - from[0], p[2] - from[2])
+      // 180 degrees is ambiguous for a quaternion. Turn toward the next
+      // flight across the landing every time, without looking into a side wall.
+      const startAngle = new T.Euler().setFromQuaternion(q, 'YXZ')
+      const endAngle = new T.Euler().setFromQuaternion(end, 'YXZ')
+      const bend = Math.abs(p[0] - from[0]) > 1 && Math.abs(p[2] - from[2]) < 0.4
+      const yaw =
+        T.MathUtils.euclideanModulo(endAngle.y - startAngle.y + 0.41, 2 * Math.PI) - 2 * Math.PI - 0.41
+      let last = 0
+      await motion(time, (t) => {
+        const x = from[0] + (p[0] - from[0]) * t,
+          z = from[2] + (p[2] - from[2]) * t
+        let y = from[1] + (p[1] - from[1]) * t
+        if (Math.abs(p[2] - from[2]) > 1.25) {
+          const h = heights[level],
+            base = heights[level + 1]
+          y = h + (base - h) * stairY(p[0], z) + 1.56
+        }
+        placeEye([x, y, z])
+        if (bend && Math.abs(yaw) < 4.12) {
+          camera.rotation.set(
+            T.MathUtils.lerp(startAngle.x, endAngle.x, t),
+            startAngle.y + yaw * t,
+            0,
+            'YXZ',
+          )
+          if (!reduced.matches && running()) camera.rotateZ(-0.035 * Math.sin(Math.PI * t))
+        } else camera.quaternion.slerpQuaternions(q, end, t)
+        footsteps((t - last) * distance)
+        last = t
+        frame(f + (running() ? 81 - f : 72 - f) * t)
+      })
     }
     for (let i = Math.floor(start); i < 5 && !skip; i++) {
       const upper = heights[i],
@@ -211,9 +280,9 @@ export async function chapter(engine, street) {
       const far = [high, half + 0.86, back + 2.35],
         near = [low, lower + 0.91, front - 2.27]
       if (i !== Math.floor(start) || start % 1 === 0) {
-        if (i !== Math.floor(start) || point.z <= front) await leg(at(high, 7.79, upper), far, 0.49)
+        if (i !== Math.floor(start) || point.z <= front) await leg(at(high, 7.79, upper), far, 0.72)
         await leg(at(high, 11.72, half), far, 1.32)
-        await leg(at(low, 11.72, half), near, 0.67)
+        await leg(at(low, 11.72, half), near, 0.72)
       }
       await leg(at(low, 7.85, lower), near, 1.32)
       if (skip) break
@@ -236,6 +305,7 @@ export async function chapter(engine, street) {
     street()
   }
   function walk(delta) {
+    const oldLevel = level
     const old = zone(),
       dx = -delta.x,
       dz = -delta.z
@@ -280,18 +350,18 @@ export async function chapter(engine, street) {
       else if (!opened('stair')) z = Math.min(z, 6.72)
       if (z <= 5.02 && dz < 0 && Math.abs(x - high) < 0.4) z = 4.89
     } else if (old === 'stair') {
-      const nx = clamp(x + dx, -1.64, 0.86)
+      const nx = clamp(x + dx, -1.601, 0.777)
       if (
         outside(z, front - 0.08, back + 0.08) ||
-        ((nx - mid) * (x - mid) > 0 && Math.abs(nx - mid) > 0.18)
+        ((nx - mid) * (x - mid) > 0 && Math.abs(nx - mid) > 0.294)
       )
         x = nx
       let nz = clamp(z + dz, 7.31, 12.06)
       if (z <= front && nz > front) {
-        if (Math.abs(x - mid) < 0.19 || (level === 5 && x > mid) || (level === 0 && x < mid)) nz = front
+        if (Math.abs(x - mid) < 0.294 || (level === 5 && x > mid) || (level === 0 && x < mid)) nz = front
         else if (x < mid) level--
       }
-      if (z >= back && nz < back && Math.abs(x - mid) < 0.19) nz = back
+      if (z >= back && nz < back && Math.abs(x - mid) < 0.294) nz = back
       if (z > front && nz <= front && x < mid) level++
       z = nz
       if (level === 5) {
@@ -308,19 +378,26 @@ export async function chapter(engine, street) {
         return true
       }
     }
+    const distance = Math.hypot(point.x - x, point.z - z)
     placeEye([x, y, z])
+    if (old === 'stair') {
+      footsteps(distance)
+      if (!reduced.matches) frame(camera.fov + ((running() ? 82 : 73) - camera.fov) * 0.18)
+    }
     if (old === 'room' && z > 3.93 && Math.abs(x - high) < 0.55 && index !== hallIndex) {
       index = hallIndex
       buttons.forEach((b, n) => b.classList.toggle('active', n === index))
       ready()
     }
-    if (zone() !== old || old === 'stair') ready()
+    if (zone() !== old || level !== oldLevel) ready()
     return true
   }
-  function update(dt) {
+  function update(dt, held) {
+    shift = held
     const moving = !!move || changed
     changed = false
-    if (move) move(skip ? 2 : dt)
+    if (move) move(skip ? 2 : dt * (!$('#fast').hidden && running() ? 1.81 : 1))
+    dash.hidden = zone() !== 'stair' || level === 5 || (state.busy && $('#fast').hidden)
     bar.hidden = state.busy
     verb.disabled = state.busy
     $('#angles').hidden = state.busy
@@ -341,18 +418,33 @@ export async function chapter(engine, street) {
   }
   $('#outside').onclick = street
   verb.onclick = doAction
-  hint.textContent = matchMedia('(pointer:coarse)').matches
-    ? '拖動環視 · 搖桿移動 · 橫滑選景'
-    : '拖動環視　WASD 移動　滾輪變焦　E 行動'
   engine.dawn.value = 1
   inside(true)
   const preset = new URLSearchParams(window.location.search).get('look')
   view(
     Math.max(
       0,
-      ['room', 'desk', 'tools', 'case', 'bed', 'bag', 'window', 'twin', 'door'].indexOf(preset),
+      [
+        'room',
+        'desk',
+        'tools',
+        'case',
+        'bed',
+        'bag',
+        'window',
+        'twin',
+        'stairs',
+        'turn',
+        'door',
+      ].indexOf(preset),
     ),
   )
-  Object.assign(state, { update, walk, doAction, canLook: () => !state.busy })
+  Object.assign(state, {
+    update,
+    walk,
+    doAction,
+    speed: () => (running() ? 4.55 : 2.4),
+    canLook: () => !state.busy,
+  })
   return state
 }

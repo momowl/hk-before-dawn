@@ -18,6 +18,16 @@
 
 本版集中在环境建模和走动体验。人物、剧情触发和循环解谜暂未开放。旅馆名称、人物背景、楼层、户型和室内陈设均为虚构。两个房间共用一套几何和材质，隔街旋转 180 度放置。对面机位供勘景，通向街道的动线在阿晴这一侧。
 
+### 从五楼跑到街上
+
+[从楼梯口进入](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=stairs) · [从转角看下一层](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=turn)
+
+五层楼梯共十段，每段十级。往磨砂窗走，到平台向右折返。沿途可看见铁花窗投在踏步上的格影、磨损的踏步边缘、墙上的停水告示和每层不同的铺门。桌面按住 Shift 或点「快跑」加速，手机点「快跑」切换速度。「自動下樓」也能随时切换快慢。这里只能试跑路线，追逐者和胜负条件留待剧情确定。
+
+| 五楼梯口 | 回转平台 |
+| --- | --- |
+| ![气窗、铁栏与磨损的踏步](docs/stairs.jpg) | ![转弯看向下一层](docs/turn.jpg) |
+
 ## 打开街区
 
 [从街口开始](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1)。手机用左下角摇杆移动，拖动画面环视，双击切换界面。可用桌面键盘或手机底部按钮切换机位。公开版为场景试玩。
@@ -95,6 +105,7 @@ npm run offline
 ```sh
 node tools/play.mjs full
 node tools/play.mjs mobile walk
+node tools/play.mjs mobile direct run full
 node tools/capture.mjs 8 6 7 1 2 3 4 5 1 l glb
 node tools/check.mjs .cache/Mei-On-Street.glb
 ```

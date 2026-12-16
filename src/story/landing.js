@@ -1,3 +1,4 @@
+import { backLanding, floorLanding, stairRail } from './stairwell.js'
 export const heights = [0, -2.955, -5.91, -8.865, -11.82, -15.8]
 export const high = 0.36,
   low = -1.16,
@@ -144,18 +145,17 @@ export function landing(s) {
     const y = heights[k],
       dy = k === 0 ? 2.96 : heights[k - 1] - y
     for (const x of [-1.94, 1.14]) {
-      box(x, y + dy / 2, 9.81, 0.13, dy, 5.63, wall)
-      box(x, y + 0.56, 9.81, 0.145, 1.12, 5.63, green)
+      box(x, y + dy / 2, 9.81, 0.13, dy, 5.63, k % 2 ? 'f1d9b9' : 'dedccc', undefined, 4)
+      box(x, y + 0.56, 9.81, 0.145, 1.12, 5.63, k % 2 ? '306363' : '4e7267')
       box(x, y + 1.142, 9.81, 0.169, 0.06, 5.63, iron)
     }
-    box(mid, y + dy / 2, 12.612, 3.18, dy, 0.16, 'd39f73')
+    box(mid, y + dy / 2, 12.612, 3.18, dy, 0.16, 'dad6bd', undefined, 4)
     box(mid, y + 0.52, 12.518, 3.18, 1.04, 0.05, green)
     box(mid, y - 0.085, 7.705, 3.1, 0.17, 1.42, '968487')
     if (k === 0) box(mid, y + 2.9, 9.74, 3.18, 0.109, 5.65, green)
     if (k > 0 && k < 5) {
       box(mid, y + dy / 2, 7, 3.16, dy, 0.13, green)
-      box(0.36, y + 1.079, 7.083, 1.14, 2.16, 0.12, '81362b')
-      tag(0.36, y + 1.61, 7.16, 0.39, 0.24, [0, 0, 0], 5 - k + '07', '#322536', '#fec79b')
+      floorLanding(s, k, y)
     }
     tag(
       k === 5 ? 0.38 : -1.15,
@@ -168,12 +168,6 @@ export function landing(s) {
       '#e9cba1',
       '#342735',
     )
-    for (let j = 0; j < 2; j++)
-      line([-0.493 + j * 0.16, y, 12.33], [-0.493 + j * 0.16, y + dy, 12.33], 0.054, trim)
-    for (const t of [0.4, 2.34]) {
-      box(mid, y + t, 12.332, 0.47, 0.048, 0.119, iron)
-      for (const j of [-1, 1]) box(mid + j * 0.217, y + t, 12.406, 0.047, 0.048, 0.198, iron)
-    }
     if (k === 5) {
       box(mid, y - 0.09, 10.41, 3.1, 0.18, 4.25, green)
       tag(low, y + 2.546, 7.104, 1.07, 0.26, [0, 0, 0], '美安街  出口', '#09483f', '#d6ffe2', true)
@@ -181,8 +175,29 @@ export function landing(s) {
     }
     const h = (y - heights[k + 1]) / 2
     box(mid, y - h - 0.082, 11.889, 3.04, 0.164, 1.4, 'ab9483')
-    tag(0.378, y - h + 1.58, 12.505, 0.887, 0.981, face, String(5 - k) + ' F', '#b93929', '#ffe4b9')
-    tag(-1.175, y - h + 1.38, 12.501, 0.82, 0.27, face, '落樓  →', '#0e534e', '#d2fed9', true)
+    backLanding(s, k, y - h)
+    for (let j = 0; j < 3; j++) {
+      const yy = y - h + 2.671 + j * 0.055
+      s.curve(
+        [
+          [-1.87, yy, 11.353],
+          [-1.483, yy - 0.019, 11.372],
+          [-0.472, yy - 0.103, 11.312],
+          [0.68, yy - 0.021, 11.43],
+          [1.078, yy, 11.41],
+        ],
+        0.011,
+        j === 2 ? trim : iron,
+      )
+    }
+    for (let j = 0; j < 3; j++) {
+      const z = 8.02 - j * 0.238
+      box(mid, y - 0.197, z, 3.044, 0.047, 0.056, iron)
+    }
+    for (let j = 0; j < 6; j++) {
+      box(mid, y - h + 0.007, 11.27 + j * 0.213, 3, 0.008, 0.009, iron)
+      box(mid, y + 0.007, 7.19 + j * 0.213, 3, 0.008, 0.009, iron)
+    }
     tube(0.36, y - h + 2.64, 11.99, 1.13)
     tube(-1.07, y - 0.189, 7.56, 1.02)
     for (const sign of [-1, 1]) {
@@ -191,12 +206,24 @@ export function landing(s) {
       for (let j = 0; j < 10; j++) {
         const z = front + (j + 0.5) * 0.28,
           level = at((j + 0.5) / 10)
-        box(x, level - 0.113, z, 1.52, 0.226, 0.282, j % 2 ? '9e8273' : 'a88f80')
-        box(x, level + 0.002, z - 0.115 * sign, 1.51, 0.009, 0.047, 'edbb79')
-        if (j % 2 === 0) box(x - sign * 0.68, level + 0.425, z, 0.038, 0.917, 0.04, iron)
+        box(x + sign * 0.054, level - 0.113, z, 1.373, 0.226, 0.282, j % 2 ? '93877e' : '9e9485')
+        box(x + sign * 0.054, level + 0.002, z - 0.115 * sign, 1.356, 0.009, 0.041, 'd9aa60')
+        for (let n = 0; n < 2; n++)
+          box(x + sign * 0.05, level + 0.002, z - sign * (0.08 - 0.016 * n), 1.207, 0.006, 0.006, iron)
+        box(x + sign * 0.054, level - 0.037, z - 0.141 * sign, 1.36, 0.066, 0.008, '585a5b')
+        for (let j = 0; j < 5; j++) {
+          box(
+            x - sign * 0.402 + r() * 0.908,
+            level + 0.009,
+            z - 0.112 * sign,
+            0.02 + r() * 0.085,
+            0.004,
+            0.026,
+            '796858',
+          )
+        }
       }
-      for (const u of [x - sign * 0.68, x + sign * 0.663])
-        line([u, at(0) + 0.89, front], [u, at(1) + 0.89, back], 0.038, trim)
+      stairRail(s, x, at, sign)
     }
   }
   const y = heights[5]
