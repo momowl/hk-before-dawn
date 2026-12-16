@@ -18,6 +18,7 @@ function material(map, art) {
     side: T.DoubleSide,
     uniforms: {
       sheetMap: { value: art.sheetMap },
+      dawn: art.dawn,
       picture: { value: map },
       origin: { value: new T.Vector3(...home) },
     },
@@ -37,6 +38,7 @@ function material(map, art) {
     fragmentShader: `
     varying vec3 tint,n,room;
     varying vec2 st;
+    uniform float dawn;
     uniform sampler2D picture,sheetMap;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float stamp(vec2 p){
@@ -63,6 +65,7 @@ function material(map, art) {
           else base*=.43+plaster*.91;
         }
       #endif
+      vec3 incident=vec3(0.);
       float diffuse=max(0.,dot(N,normalize(vec3(-.67,.49,-1.))));
       float nearWindow=1.-smoothstep(0.,5.4,p.z);
       float bounced=max(0.,N.y)*.16;
@@ -80,12 +83,13 @@ function material(map, art) {
         // keeps a hint of peach where the window casts its frame on the bed.
         float skyView=1.-smoothstep(0.,4.68,length(vec3(p.x*.83,(p.y-1.48)*1.23,p.z*.82)));
         float rim=skyView*smoothstep(.63,1.35,p.y)*(1.-smoothstep(2.4,2.8,p.y));
-        col+=skyView*vec3(.33,.423,.484)*(base+.215);
+        col+=skyView*vec3(.241,.296,.34)*(base+.193);
+        incident+=skyView*vec3(.233,.112,.048)*(base+.26);
         col+=rim*rim*vec3(.091,.134,.158);
-        col+=sun*(base*vec3(.684,.55,.389)+vec3(.233,.186,.142));
+        incident+=sun*(base*vec3(.947,.457,.146)+vec3(.462,.207,.059));
         float sill=smoothstep(.65,.9,p.y)*(1.-smoothstep(2.07,2.57,p.y));
         float scatter=(1.-smoothstep(.29,1.86,p.z))*(1.-smoothstep(.86,1.93,abs(p.x)));
-        col+=scatter*sill*vec3(.12,.138,.16);
+        incident+=scatter*sill*vec3(.296,.127,.048);
         col+=vec3(.09,.126,.158)*.29*max(0.,1.-distance(p,vec3(-1.69,1.31,1.11))*.67)*(base+.22);
         col+=vec3(.11,.267,.332)*.46*max(0.,1.-distance(p,vec3(1.82,1.41,1.34))*.66);
         col+=vec3(.29,.46,.5)*.28*max(0.,1.-distance(p,vec3(.35,2.51,4.77))*.73);
@@ -97,7 +101,31 @@ function material(map, art) {
         float warm=1.-smoothstep(.0,2.15,abs(p.z-11.68));
         col+=tube*vec3(.21,.46,.38)*(.15+base);
         col+=warm*vec3(.31,.337,.28)*(.18+base);
-        if(p.y< -13. && p.z<5.)col+=vec3(.26,.388,.49)*nearWindow;
+        if(p.y< -12.7 && p.z<7.){
+          float wx=p.x+1.16, wy=p.y+15.8;
+          float d=max(p.z-.28,0.);
+          float gx=wx+.194*d;
+          float gy=wy+.46*d;
+          float gate=(1.-smoothstep(.48,.69,abs(gx)))*smoothstep(.64,.98,gy)*(1.-smoothstep(2.02,2.43,gy));
+          float flecks=stamp(p.xz*66.)*.092;
+          if(wy<.004 && p.z>0.){
+            vec2 cell=abs(fract(vec2(wx,p.z)*2.8)-.5);
+            col*=.66+.34*smoothstep(.008,.027,.5-max(cell.x,cell.y))+flecks;
+            col*=1.-.46*smoothstep(.74,1.118,abs(wx));
+          }
+          float lamp=(1.-smoothstep(.0,.87,length(vec2(abs(wx)-1.,wy-2.06))))*
+            (1.-smoothstep(.0,.93,abs(mod(p.z-.295,1.97)-.985)));
+          col+=vec3(.36,.21,.103)*lamp;
+          // Indirect sky reaches the vestibule. Its metal grille sits behind
+          // the outside lintel, and the direct beam continues onto the floor.
+          float inset=1.-smoothstep(.15,.7,d);
+          gate*=1.-inset;
+          incident+=gate*vec3(.61,.291,.117)*(.49+base)*max(0.,dot(N,normalize(vec3(.194,.46,-1.))));
+
+          col+=vec3(.098,.146,.166)*nearWindow*(1.-.72*inset);
+          col*=1.-inset*(.12+.29*smoothstep(.42,.718,abs(wx))+.18*smoothstep(1.91,2.34,wy));
+          incident+=vec3(.394,.168,.058)*nearWindow*(.59+base)*(1.-.67*inset);
+        }
       }
       if(p.z<5.05 && p.y>-.26){
         float wall=max(smoothstep(2.19,2.38,abs(p.x)),smoothstep(4.79,5.,p.z));
@@ -137,7 +165,7 @@ function material(map, art) {
         float age=1.-smoothstep(.07,.59,along+.14*grunge);
         col*=.86+.19*grunge-.37*age*skin;
         col+=pool*(base+.17)*vec3(.235,.321,.365);
-        col+=glass*facing*(vec3(.254,.21,.149)+vec3(.67,.593,.45)*base);
+        incident+=glass*facing*(vec3(.387,.181,.062)+vec3(.91,.502,.19)*base);
         if(abs(p.z-12.41)<.041)col+=vec3(.29,.316,.323)*opening;
         float landingLight=(1.-smoothstep(7.,8.93,p.z))*(.5+.5*cos(2.126*p.y));
         col+=landingLight*vec3(.063,.142,.136);
@@ -146,7 +174,7 @@ function material(map, art) {
         col=base*(.76+.25*max(0.,N.z)+marks);
         col+=vec3(.96,.36,.11)*max(0.,-N.x)*.55;
       }
-      if(tint.r>1.01)col=(base-vec3(1.,0.,0.))*.86;
+      if(tint.r>1.01){col=(base-vec3(1.,0.,0.))*.86;incident=vec3(0.);}
       if(p.x>1.45 && p.y>.824 && p.y<.832){
         float contact=1.;
         for(int i=0;i<6;i++){
@@ -172,14 +200,19 @@ function material(map, art) {
           col+=vec3(.023,.092,.107)*pool;
         }
       }
-      col-=.81*pow(max(vec3(0.),col-.78),vec3(1.1));
-      gl_FragColor=vec4(col,1.);
+      float luma=dot(col,vec3(.3,.55,.15));
+      vec3 cool=mix(vec3(luma),col,.435)*vec3(.878,.984,1.055)+vec3(.012,.021,.035);
+      bool streetFace=p.y< -12.4 && p.z<0.;
+      if(streetFace)cool=mix(cool,col,.78);
+      // Apply the street's lighting state to the incident light, after the cool material tint.
+      col=cool+mix(incident.bgr*vec3(.27,.42,.55),incident,dawn);
+      col-=.78*pow(max(vec3(0.),col-.82),vec3(1.09));
+      gl_FragColor=vec4(col,0.);
     }`,
   })
 }
 
-// Batch static painted meshes. Hinges, the player's keepsakes and the actor's arm
-// get separate transforms, so opening a door never rebuilds the room.
+// Batch static painted meshes separately from each hinged leaf.
 export function studio(parent, art) {
   const paint = material(null, art)
   const mats = new Map()

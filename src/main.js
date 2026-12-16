@@ -1,3 +1,4 @@
+import { gate } from './hotel.js'
 import { chapter } from './story/chapter.js'
 import { checkViews } from './opposite.js'
 import * as T from 'three'
@@ -28,7 +29,7 @@ async function start() {
   const { draw, camera, resize, dawn } = engine
   let game
   const playing = () => game?.enabled
-  $('#restart').onclick = () => location.assign(location.pathname + '?look=room')
+  $('#restart').onclick = () => enterHotel()
   const touch = matchMedia('(pointer:coarse)').matches
   const stick = $('#stick'),
     knob = stick.firstElementChild
@@ -57,6 +58,7 @@ async function start() {
   let previous = performance.now(),
     walk = false,
     dirty = true,
+    press = null,
     pointer = null,
     zoom = 0
   const pos = camera.position
@@ -118,13 +120,20 @@ async function start() {
     }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
-    pointer = [e.clientX, e.clientY]
+    press = pointer = [e.clientX, e.clientY]
   }
-  canvas.onpointerup = canvas.onpointercancel = () => {
+  const nearHotel = () => Math.abs(pos.x - gate.x) < 1.33 && pos.z < -4.28 && pos.z > -5.4 && pos.y < 2.3
+  canvas.onpointerup = canvas.onpointercancel = (e) => {
+    if (e.type === 'pointerup' && press) {
+      if (!playing() && nearHotel()) enterHotel(true)
+      if (playing()) game.clickDoor(e.clientX, e.clientY)
+    }
+    press = null
     pointer = null
   }
   canvas.onpointermove = (e) => {
     if (!pointer || (playing() && !game.canLook())) return
+    if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5) press = null
     camera.rotation.y -= (e.clientX - pointer[0]) * 0.0036
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x - (e.clientY - pointer[1]) * 0.0036,
@@ -145,7 +154,9 @@ async function start() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     keys.add(e.code)
     if (e.repeat) return
+    if (!playing() && e.code === 'KeyE' && nearHotel()) enterHotel(true)
     if (playing()) {
+      if (e.code === 'KeyC') game.closeDoor()
       if (e.code === 'KeyE' || e.code === 'Space') {
         e.preventDefault()
         game.doAction()
@@ -180,7 +191,7 @@ async function start() {
         camera.rotation.y += turn * dt * 2.2
         dirty = true
       }
-      if (direction.lengthSq()) {
+      if (direction.x || direction.z) {
         direction.y = 0
         direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
         if (game.walk(direction.multiplyScalar(dt * game.speed()))) dirty = true
@@ -199,6 +210,7 @@ async function start() {
           [29, 1.74],
         ])
           if (Math.abs(pos.x - x) < 2.71 && Math.abs(pos.z - z) < 1.22) pos.copy(old)
+        if (nearHotel()) enterHotel(true)
       }
       dirty = true
     }
@@ -209,25 +221,34 @@ async function start() {
     requestAnimationFrame(animate)
   }
   const query = new URLSearchParams(location.search)
-  view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, shots.length - 1))
-  if (touch && !query.has('view')) walking(true)
-  if (query.has('clean')) hide()
-  const street = () => {
-    const end = game?.ended
-    if (game) game.enabled = false
-    engine.inside(false)
-    $('#light').textContent = dawn.value ? '破曉' : '藍調'
-    $('#story').hidden = true
-    document.body.classList.remove('play')
+  function showHotel(enabled) {
+    game.enabled = enabled
+    $('main').hidden = false
+    $('#story').hidden = !enabled
+    document.body.classList.toggle('play', enabled)
     stick.classList.remove('locked')
-    if (!end) view(0)
-    walking(true)
     dirty = true
   }
-  if (!query.has('view') && !query.has('check') && !query.has('clean')) {
-    document.body.classList.add('play')
-    $('#story').hidden = false
-    game = await chapter(engine, street)
+  function enterHotel(fromCamera = false) {
+    showHotel(true)
+    game.enterStreet(fromCamera)
+  }
+  function street() {
+    if (game.busy) return
+    if (!game.onStreet()) game.enterStreet()
+    showHotel(false)
+    $('#light').textContent = dawn.value ? '破曉' : '藍調'
+    zoom = camera.fov
+    buttons.forEach((b) => b.classList.remove('active'))
+    walking(true)
+  }
+  game = await chapter(engine, street)
+  const exterior = query.has('view') || query.has('check') || query.has('clean')
+  showHotel(!exterior)
+  if (exterior) {
+    view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, shots.length - 1))
+    if (touch && !query.has('view')) walking(true)
+    if (query.has('clean')) hide()
   }
   draw()
   $('#load').remove()

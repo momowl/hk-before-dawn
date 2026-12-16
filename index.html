@@ -64,17 +64,25 @@ body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234
 #angles button{font-size:13px;padding:9px 10px}
 #verb,#fast{bottom:calc(4vh + 75px);min-width:0;padding:10px 15px;font-size:14px}
 }
+#actions{position:absolute;right:3vw;bottom:7vh;display:grid;gap:6px;min-width:120px}
+#actions button{position:static;min-width:0}
+#actions button:disabled{display:none}
+#alternate,#shut{background:#171a27de;border:1px solid #fff3}
+#shut{color:#ffdba8}
+#alternate:hover,#shut:hover{background:#362840ed;color:#ffdfaf}
+@media(pointer:coarse),(max-width:900px){#actions{bottom:calc(4vh + 75px);min-width:108px}}
+@media(max-height:490px){#actions{gap:3px;bottom:72px}#actions button{padding:6px 10px}}
 </style></head>
 <body>
 <main>
 <header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET · 街區漫遊</small></div>
-<nav><button id="restart">旅館</button><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
+<nav><button id="restart">旅館入口</button><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
 <div id="stick" aria-label="移動搖桿"><span></span></div><footer><nav id="shots"></nav><div id="tip">拖動環視　WASD 移動　Q / E 升降　H 隱藏介面</div></footer>
 <section id="story" hidden>
 <header><div><small>九龍未明　/　<span id="clock">06:17</span></small><b id="place">美安旅館　507</b></div>
 <nav><button id="turn">轉身</button><button id="outside">街區漫遊</button></nav></header>
 <nav id="angles" aria-label="選擇機位"></nav><div id="bar"><div id="hint"></div></div>
-<button id="dash" aria-pressed="false" hidden>快跑</button><button id="verb"></button><button id="fast" hidden>跳到地下</button></section>
+<div id="actions"><button id="dash" aria-pressed="false" hidden>快跑</button><button id="alternate" hidden></button><button id="shut" hidden></button><button id="verb"></button><button id="fast" hidden>跳到地下</button></div></section>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://portal.csdi.gov.hk/">© 香港特區政府及有關機構 · 地政總署 CSDI</a></div>
 </main><div id="load">正在走進美安街 …</div>
 <script type="module" src="/src/main.js"></script></body></html>

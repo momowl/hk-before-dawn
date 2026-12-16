@@ -1,3 +1,4 @@
+import { gate, hotelWall, hotelShop } from './hotel.js'
 import { wear, rails, bladeMount, photoLab } from './signs.js'
 import { focusBay, opposite } from './opposite.js'
 import buildings from '../data/buildings.json'
@@ -20,58 +21,69 @@ export function model(rects) {
   let shopIndex = 0
   const lights = [],
     windows = {}
-  function shop({ p, box, panel, blade }, x, w, id, hero) {
-    box(x, 1.98, 0.08, w, 3.96, 0.22, '272030')
-    box(x - w * 0.5 + 0.12, 1.83, 0.27, 0.34, 3.66, 0.46, pick(plaster))
+  function shop(F, x, w, id, hero, entrance) {
+    const { p, box, panel, blade } = F
     const open = id % 3 !== 2
-    if (open) {
-      for (let j = 0; j < 3; j++) {
-        let u = x + ((j - 1) * (w - 0.54)) / 3
-        panel(
-          u,
-          1.56,
-          0.206,
-          (w - 0.59) / 3,
-          2.7,
-          id % 2 ? 'ffbb81' : '96dbd6',
-          'w' + Math.floor(r() * 16),
-          0.75,
-        )
-        box(u, 1.53, 0.241, 0.047, 2.65, 0.09, metal)
-        box(u, 0.53, 0.27, (w - 0.5) / 3, 0.81, 0.14, id % 2 ? '99564a' : '35646a')
+    const hotel = entrance !== undefined
+    // Draw the same material variations for this bay as for the other shops so
+    // the seeded windows, wires and rooftop props elsewhere never move.
+    const pier = pick(plaster)
+    const shutter = open ? null : pick(['867a83', 'a9acaa', '638186'])
+    const panes = open ? Array.from({ length: 3 }, () => Math.floor(r() * 16)) : []
+    const stripes = hero && id % 3 !== 1 ? Array.from({ length: 8 }, () => r()) : []
+    if (hotel) {
+      const tiles = (stripes.length ? stripes : [0, 1]).map((t) => (t < 0.5 ? '356462' : '487876'))
+      hotelShop(pen, F, x, w, entrance, tiles, shutter || pier)
+      lights.push([p(entrance, 2.32, 0.57), 'ff9f54', 3.18])
+    } else {
+      box(x, 1.98, 0.08, w, 3.96, 0.22, '272030')
+      box(x - w * 0.5 + 0.12, 1.83, 0.27, 0.34, 3.66, 0.46, pier)
+      if (open) {
+        for (let j = 0; j < 3; j++) {
+          let u = x + ((j - 1) * (w - 0.54)) / 3
+          panel(u, 1.56, 0.206, (w - 0.59) / 3, 2.7, id % 2 ? 'ffbb81' : '96dbd6', 'w' + panes[j], 0.75)
+          box(u, 1.53, 0.241, 0.047, 2.65, 0.09, metal)
+          box(u, 0.53, 0.27, (w - 0.5) / 3, 0.81, 0.14, id % 2 ? '99564a' : '35646a')
+        }
+        box(x, 2.78, 0.51, w - 0.5, 0.08, 0.07, 'ffe9bd', 1.6)
+      } else panel(x, 1.53, 0.201, w - 0.36, 2.74, shutter, 's' + (id % 8))
+      box(x, 3.4, 0.43, w - 0.12, 0.98, 0.54, '241b2d')
+      panel(x, 3.4, 0.709, w - 0.25, 0.89, 'ffffff', 'h' + id, open ? 1.07 - 0.34 * wear[id] : 0.28)
+      if (hero && id % 3 !== 1) {
+        const steps = 15,
+          q = w / steps
+        for (let i = 0; i < steps; i++) {
+          const t = x - w / 2 + i * q,
+            c =
+              i % 2
+                ? 'e9cfaa'
+                : (id % 2 ? ['178082', '217774'] : ['c23d42', 'db4632'])[Math.floor(stripes[i / 2] * 2)]
+          quad(p(t, 2.56, 1.56), p(t + q, 2.56, 1.56), p(t + q, 2.99, 0.31), p(t, 2.99, 0.31), c)
+          box(t + q / 2, 2.47, 1.56, q, 0.18, 0.025, c)
+        }
+        for (let i of [-1, 1])
+          cable(p(x + i * w * 0.46, 1.97, 0.25), p(x + i * w * 0.46, 2.55, 1.56), 0.022, 0, metal, 1)
       }
-      box(x, 2.78, 0.51, w - 0.5, 0.08, 0.07, 'ffe9bd', 1.6)
-    } else panel(x, 1.53, 0.201, w - 0.36, 2.74, pick(['867a83', 'a9acaa', '638186']), 's' + (id % 8))
-    box(x, 3.4, 0.43, w - 0.12, 0.98, 0.54, '241b2d')
-    panel(x, 3.4, 0.709, w - 0.25, 0.89, 'ffffff', 'h' + id, open ? 1.07 - 0.34 * wear[id] : 0.28)
-    if (hero && id % 3 !== 1) {
-      const steps = 15,
-        q = w / steps
-      for (let i = 0; i < steps; i++) {
-        const t = x - w / 2 + i * q,
-          c = i % 2 ? 'e9cfaa' : pick(id % 2 ? ['178082', '217774'] : ['c23d42', 'db4632'])
-        quad(p(t, 2.56, 1.56), p(t + q, 2.56, 1.56), p(t + q, 2.99, 0.31), p(t, 2.99, 0.31), c)
-        box(t + q / 2, 2.47, 1.56, q, 0.18, 0.025, c)
-      }
-      for (let i of [-1, 1])
-        cable(p(x + i * w * 0.46, 1.97, 0.25), p(x + i * w * 0.46, 2.55, 1.56), 0.022, 0, metal, 1)
     }
     if (!hero) return
     layer('Signs · hardware')
     rails(pen, { p, box }, x, w, id)
     if (id === 3 && Math.abs(p(x, 0, 0)[0] + 21) < 0.2) photoLab({ p, box, panel }, x, pen)
     layer('Mei On · ground floor')
-    if (open) lights.push([p(x, 2.4, 1.1), id % 2 ? 'ffa553' : '6ef8ff', 3.7])
-    if (id % 4 === 0 && open) kiosk({ box, panel }, x, w, id)
-    panel(x - w * 0.5 + 0.14, 1.72, 0.51, 0.29, 0.59, 'ffffff', 'p' + (id % 4))
-    if (id % 2 === 0)
-      for (let i = 0; i < 4; i++)
-        panel(x - w * 0.33 + i * 0.32, 1.02, 0.35, 0.29, 0.47, 'ffffff', 'p' + ((i + id) % 4))
+    if (!hotel) {
+      if (open) lights.push([p(x, 2.4, 1.1), id % 2 ? 'ffa553' : '6ef8ff', 3.7])
+      if (id % 4 === 0 && open) kiosk({ box, panel }, x, w, id)
+      panel(x - w * 0.5 + 0.14, 1.72, 0.51, 0.29, 0.59, 'ffffff', 'p' + (id % 4))
+      if (id % 2 === 0)
+        for (let i = 0; i < 4; i++)
+          panel(x - w * 0.33 + i * 0.32, 1.02, 0.35, 0.29, 0.47, 'ffffff', 'p' + ((i + id) % 4))
+    }
     if (r() > 0.34) {
       const h = 3 + r() * 3.6,
         l = 0.94 + r() * 0.64,
         a = x - w * 0.34,
         y = 4.35 + r() * 2.9 + h * 0.5
+      if (hotel) return
       for (let b of [y - h * 0.41, y + h * 0.41]) {
         box(a, b, 1.41, 0.08, 0.11, 2.8, metal)
         cable(p(a, b, 0.1), p(a, b + 0.77, 2.37), 0.03, 0, metal, 1)
@@ -116,7 +128,11 @@ export function model(rects) {
         const close = main && w > 4.9 && ((Math.abs(u) > 0.9 && b.name !== '中原樓') || Math.abs(x) > 34)
         layer(main ? b.name + ' · shell' : 'Kowloon · envelopes')
         const wall = hero ? pick(plaster) : base
-        panel(w / 2, (top + bottom) / 2, 0, w, top - bottom, wall)
+        const hotel =
+          b.name === '中英樓' && hero && x < gate.x && x1 > gate.x && Math.abs(z - gate.z) < 0.5
+        const entrance = hotel ? (gate.x - x) / u : undefined
+        if (hotel) hotelWall(F, w, bottom, top, wall, entrance)
+        else panel(w / 2, (top + bottom) / 2, 0, w, top - bottom, wall)
         if (w < 2.5 || rise < 1.8 || dist > 142) continue
         if (main && !close && !hero) continue
         layer(main ? b.name + ' · windows' : 'Kowloon · glazing')
@@ -139,7 +155,14 @@ export function model(rects) {
           layer('Mei On · ground floor')
           const n = Math.max(1, Math.round(w / 4.4))
           for (let k = 0; k < n; k++)
-            shop(F, ((k + 0.5) * w) / n, w / n, shopIndex++ % stores.length, true)
+            shop(
+              F,
+              ((k + 0.5) * w) / n,
+              w / n,
+              shopIndex++ % stores.length,
+              true,
+              hotel && k === Math.floor((entrance * n) / w) ? entrance : undefined,
+            )
           box(w / 2, 4.05, 0.44, w + 0.22, 0.16, 1.03, '947b72')
           layer('Mei On · service stacks')
           facadeDetails(F, w, cable)

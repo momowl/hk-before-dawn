@@ -115,9 +115,8 @@ export async function renderer(canvas, atlas, geometries, lights) {
       void main(){
         if(story){
           if(abs(world.x+1.225)<1.026 && world.y>16.71 && world.y<18.42 && world.z>4.89 && world.z<5.64)discard;
-          // Open the blue window through the exterior shell, and clear the covered entry.
+          // Open the blue window through the exterior shell.
           if(abs(world.x+10.13)<1.025 && world.y>16.71 && world.y<18.42 && world.z> -7.3 && world.z< -6.47)discard;
-          if(abs(world.x+8.97)<1.18 && world.y<2.55 && world.z> -7.45 && world.z< -5.07)discard;
         }
         float projected=distance(eye,world)*scale;
         float simplify=smoothstep(14.,${mergeDistance}.,projected);
@@ -192,13 +191,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
           if(world.y>44. && up>.7)merge*=.37;
           colour=mix(colour,wash(world,block),merge);
         }
-        vec3 view=mist(haze(colour,d),world);
-        if(story){
-          float across=smoothstep(3.,10.,d)*smoothstep(4.,15.,cameraPosition.y);
-          vec3 pearl=mix(vec3(.89,.782,.695),vec3(.831,.891,.945),smoothstep(10.,26.,world.y));
-          view=mix(view,pearl,.32*across)+.154*across;
-        }
-        gl_FragColor=vec4(view,1.);
+        gl_FragColor=vec4(mist(haze(colour,d),world),1.);
       }`,
   })
   for (const geo of geometries) scene.add(new T.Mesh(geo, walls))
@@ -306,13 +299,15 @@ export async function renderer(canvas, atlas, geometries, lights) {
     uniforms: {
       frame: { value: rt.texture },
       depth: { value: rt.depthTexture },
-      ink: uniforms.story,
+      awake: { value: 1 },
+
       size: { value: size },
     },
     vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
     uniform sampler2D frame,depth;
-    uniform bool ink;
+    uniform float awake;
+
     float zAt(vec2 pt){return .075/(1.0001364-texture2D(depth,pt).r);}
     uniform vec2 size;
     varying vec2 st;
@@ -332,7 +327,9 @@ export async function renderer(canvas, atlas, geometries, lights) {
         halo+=max(vec3(0.),s-.75);
         if(i<4)edge+=max(0.,luma(texture2D(frame,st+1.4*v).rgb)-luma(col));
       }
-      if(ink){
+      // The opaque hotel draws a material mask in the offscreen alpha channel.
+      // Keep exterior pixels on exactly the same path from either side of the window.
+      if(texture2D(frame,st).a<.5){
         float z=zAt(st),pen=0.,occlusion=0.;
         float noise=fract(sin(dot(floor(gl_FragCoord.xy*.25),vec2(32.31,4.11)))*4101.);
         for(int j=0;j<8;j++){
@@ -349,18 +346,12 @@ export async function renderer(canvas, atlas, geometries, lights) {
       }
       col+=halo*vec3(.099,.069,.065);
       col-=vec3(.17,.135,.086)*min(edge,1.2);
-      if(ink){
-        // Silvered shadows, washed blue daylight and a little colour left in the inks.
-        float y=luma(col);
-        float strength=.405+.085*smoothstep(.45,.86,y);
-        col=mix(vec3(y),col,strength);
-        col=col*vec3(.892,.992,1.037)+vec3(.009,.022,.036)+smoothstep(.41,.94,y)*vec3(.069,.024,.003);
-      }
       col=(col-.3)*1.12+.29;
       col*=1.05-.5*dot(q,q);
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       col+=.038*(grain-.5);
-      gl_FragColor=vec4(max(col,vec3(.041,.033,.08)),1.);
+      float lid=1.-smoothstep(-.125,.065,abs(q.y)+.42*q.x*q.x+.063-.83*awake);
+      gl_FragColor=vec4(mix(vec3(.023,.018,.04),max(col,vec3(.041,.033,.08)),lid),1.);
     }`,
   })
   post.add(new T.Mesh(new T.PlaneGeometry(2, 2), pass))
@@ -378,12 +369,15 @@ export async function renderer(canvas, atlas, geometries, lights) {
   function draw() {
     // Enclosed floors have no sightline onto the street.
     const enclosed =
-      interior.visible && camera.position.z < -14 && camera.position.y < 15 && camera.position.y > 3.7
-    road.visible = !enclosed && (!interior.visible || camera.position.y < 4 || camera.rotation.x < -0.6)
+      camera.position.z < -14 &&
+      camera.position.z > -20 &&
+      camera.position.x > -11.5 &&
+      camera.position.x < -8 &&
+      camera.position.y < 15 &&
+      camera.position.y > 3.7
+    road.visible = !enclosed
     for (const obj of exterior)
-      obj.visible =
-        !enclosed &&
-        (!interior.visible || !['中英樓 · 青窗', '中美樓 · 金窗'].includes(obj.geometry.name))
+      obj.visible = !enclosed && !['中英樓 · 青窗', '中美樓 · 金窗'].includes(obj.geometry.name)
     uniforms.scale.value = viewScale(camera.fov)
     if (!enclosed) for (const cell of detail) cell.update(camera.position, uniforms.scale.value)
     gl.setRenderTarget(rt)
@@ -392,11 +386,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
     gl.render(post, ortho)
   }
   const interior = new T.Group()
-  interior.visible = false
   scene.add(interior)
-  function inside(active) {
-    interior.visible = active
-    uniforms.story.value = active
-  }
-  return { draw, camera, resize, dawn: uniforms.dawn, interior, inside }
+  uniforms.story.value = true
+  return { awake: pass.uniforms.awake, draw, camera, resize, dawn: uniforms.dawn, interior }
 }

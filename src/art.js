@@ -259,6 +259,31 @@ export function atlas() {
     fill('#dcc6a4', 0, 0, 320, 100)
     text('菲 林 回 收', 160, 54, 58, '#51231e', 285)
   })
+  // Use the free strip below the street plaques for the hotel's weathered enamel.
+  tile('hotel', 0, 3591, 1016, 258, (w, h) => {
+    fill('#6a1926', 0, 0, w, h)
+    border('#ffb063', w, h, 5, 11)
+    border('#db7956', w, h, 2, 20)
+    for (const [j, c] of [...'美安旅館'].entries()) text(c, 151 + 238 * j, 101, 157, '#ffe0a0', 192)
+    text('M E I   O N      H O T E L', 508, 212, 37, '#ffbd75', 852)
+    weather(g, w, h, 3, random(507))
+  })
+  tile('hotelBlade', 3462, 3736, 170, 351, (w, h) => {
+    fill('#184443', 0, 0, w, h)
+    border('#f09451', w, h, 5, 9)
+    text('旅', 85, 83, 127, '#ffebae', 137)
+    text('館', 85, 213, 127, '#ffebae', 137)
+    text('24 H', 85, 306, 41, '#ffbb77', 137)
+    weather(g, w, h, 6, random(170))
+  })
+  tile('hotelEntry', 1720, 3702, 320, 64, () => {
+    fill('#15413c', 0, 0, 320, 64)
+    text('入口  ·  ENTRANCE', 160, 33, 32, '#ffdfa1', 300)
+  })
+  tile('hotelNight', 1720, 3770, 320, 98, () => {
+    fill('#6f242b', 0, 0, 320, 98)
+    text('夜 間 接 待', 160, 51, 55, '#ffe4af', 301)
+  })
   tile('white', 3500, 3600, 128, 128, () => {})
   const texture = new T.CanvasTexture(g.canvas)
   texture.anisotropy = 4

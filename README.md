@@ -10,7 +10,9 @@
 
 [工作桌](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=desk) · [画笔](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=tools) · [床边](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=bed) · [隔窗](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=window) · [对面](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=twin)
 
-拖动环视，桌面用 WASD 走动，滚轮变焦。手机用左下角摇杆移动，横滑底栏切换机位。选「樓道」，用右下角的动作按钮、E 或空格开门。可自行沿扶手下五层折返楼梯，也可选择「自動下樓」或「跳到地下」。点「街區漫遊」可直接切到外景。从外景点「旅館」回到客房。
+[从枕边醒来](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=wake)后，拖动环视，用 WASD 或手机左下角摇杆移动。点右下角动作，或按 E、空格前往房门。点门扇能开关门，开门后可以自己走过去，也可以再按 E 穿过。回头对准门，按 C 或点「關門」收好门扇。
+
+507 房门、五楼防火门、地下大堂门和街门都能从两边操作。每扇门在本次页面打开期间保留自己的状态。可以逐层走楼梯，也可点「自動下樓」或「自動上樓」。沿途的其他铺门只作布景。
 
 | 工作桌 | 床边 |
 | --- | --- |
@@ -27,6 +29,12 @@
 | 五楼梯口 | 回转平台 |
 | --- | --- |
 | ![气窗、铁栏与磨损的踏步](docs/stairs.jpg) | ![转弯看向下一层](docs/turn.jpg) |
+
+### 从街上回到 507
+
+[美安旅馆入口](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=entry)就在海星电器右边。循着「旅館 24 H」侧招，走到夜间接待窗旁的铁花门。进入大堂、穿过尽头的大堂门，沿楼梯上五楼，穿过防火门就能看到 507。街区漫游时，点「旅館入口」可以直接定位门前。
+
+![中英楼底层的旅馆入口](docs/entry.jpg)
 
 ## 打开街区
 
@@ -68,7 +76,7 @@
 
 ### 外景中的两扇窗
 
-北侧青窗与南侧金窗各挂着一只红纸鸟。按 **6** 和 **7** 看同一条街的两个方向。两个窗外机位相距约 13.74 米。街景模式保留原先的浅窗景。旅馆模式在相同位置打开外墙，用真正的三维房间取代窗景。有关取景与隔窗视线的依据见[外景研究记录](docs/sources.md#外景第二轮)。
+按 **6** 和 **7** 从两侧隔街对望。两个窗外机位相距约 13.74 米。客房内外共用同一条美安街、同一组房间与光照状态。冷色处理仅作用于旅馆材质，窗外保留街道原色，窗框投在床上和窗帘上的光随破晓与蓝调切换。有关取景与隔窗视线的依据见[外景研究记录](docs/sources.md#外景第二轮)。
 
 | 从北窗望向南窗 | 从南窗望向北窗 |
 | --- | --- |
@@ -83,7 +91,7 @@
 - **静态遮挡**　沿建筑高度栅格检测 16 个方位、3 个仰角斜率，另存两个方向的直射可见度。有效区域约 144 × 96 × 54 米。固定场景数据在 public/sky.bin 中。
 - **灯光与表面**　按灯箱位置在半米间距的三维网格中累加染色。窗光、污迹与笔触固定在世界或立面坐标。招牌及窗户共享一张程序绘制的 4096 像素方形图集。
 - **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
-- **外景 GLB**　共 26 个网格，425,701 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
+- **外景 GLB**　共 26 个网格，426,041 个三角形。保留[旅馆底铺和门洞](src/hotel.js)、街景几何、分层、颜色、UV 和内嵌图集。可动门扇和室内陈设只在网页里加载。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
 
 ![从天台高度俯看](docs/rooftop.jpg)
 
@@ -103,7 +111,7 @@ npm run offline
 离线构建写入 dist/Mei-On-Street.html。更新仓库里的预览前，将它复制到 preview/ 下。测试脚本使用本地 Google Chrome，检查网页渲染、移动与导出。截图和 GLB 写入 .cache/。
 
 ```sh
-node tools/play.mjs full
+node tools/play.mjs manual walk full
 node tools/play.mjs mobile walk
 node tools/play.mjs mobile direct run full
 node tools/capture.mjs 8 6 7 1 2 3 4 5 1 l glb
@@ -117,7 +125,7 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 
 ## English
 
-[Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. The current release is an environment study without characters or story triggers. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
+[Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. Tap a door to toggle it or use C to close it. The [hotel entrance](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=entry) is next to the electrical shop. All four doors on the route work in both directions, and the stairs lead back to 507. The current release is an environment study without characters or story triggers. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
 
 ## License
 

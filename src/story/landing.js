@@ -1,7 +1,9 @@
+import { gate } from '../hotel.js'
+import { home } from './workshop.js'
 import { backLanding, floorLanding, stairRail } from './stairwell.js'
 export const heights = [0, -2.955, -5.91, -8.865, -11.82, -15.8]
 export const high = 0.36,
-  low = -1.16,
+  low = home[0] - gate.x,
   mid = (high + low) / 2
 export const back = 11.2,
   front = 8.4
@@ -236,6 +238,5 @@ export function landing(s) {
       box(low + sign * 1.109, y + 1.3, 0.21 + j * 0.484, 0.098, 2.6, 0.058, trim)
   }
   tube(low, y + 2.68, 4.94, 1.74)
-  tag(low, y + 2.41, 0.131, 1.74, 0.31, [0, 0, 0], '美 安 街', '#182539', '#ffffbc', true)
   return { bedroom, stair, lobby }
 }

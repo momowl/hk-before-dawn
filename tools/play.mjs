@@ -48,7 +48,7 @@ try {
     await tap('#verb')
   }
   const angles = p.locator('#angles button')
-  assert.equal(await angles.count(), 11)
+  assert.equal(await angles.count(), 12)
   for (const [i, name] of [
     'room',
     'desk',
@@ -60,6 +60,7 @@ try {
     'twin',
     'stairs',
     'turn',
+    'entry',
     'door',
   ].entries()) {
     const b = angles.nth(i)
@@ -67,6 +68,50 @@ try {
     else await b.click()
     await snap(name)
     console.log(name)
+  }
+  if (process.argv.includes('manual')) {
+    // Walking must cross an open threshold in both directions. A closed leaf
+    // must stop the same input. Click the actual meshes, independently of E.
+    const zone = async (name) => p.waitForFunction((z) => document.body.dataset.zone === z, name)
+    const walkTo = async (key, name) => {
+      await p.keyboard.down(key)
+      try {
+        await zone(name)
+      } finally {
+        await p.keyboard.up(key)
+      }
+    }
+    const waitAction = async (label) =>
+      p.waitForFunction((t) => {
+        const v = document.querySelector('#verb')
+        return !v.disabled && v.textContent === t
+      }, label)
+    await p.mouse.click(610, 380)
+    await waitAction('穿過房門')
+    await walkTo('w', 'corridor')
+    await walkTo('s', 'room')
+    await waitAction('穿過房門')
+    await p.keyboard.press('c')
+    await waitAction('開房門')
+    await p.keyboard.down('w')
+    await p.waitForTimeout(990)
+    await p.keyboard.up('w')
+    assert.equal(await p.locator('body').getAttribute('data-zone'), 'room')
+    await angles.nth(10).click()
+    await waitAction('開旅館門')
+    await p.mouse.click(572, 467)
+    await waitAction('回到大堂')
+    await walkTo('w', 'hall')
+    await walkTo('s', 'street')
+    await waitAction('回到大堂')
+    await tap('#shut')
+    await waitAction('開旅館門')
+    await p.keyboard.down('w')
+    await p.waitForTimeout(1210)
+    await p.keyboard.up('w')
+    assert.equal(await p.locator('body').getAttribute('data-zone'), 'street')
+    await angles.nth(11).click()
+    console.log('Manual bedroom and hotel crossings, click targets and closed-door collisions OK')
   }
   if (process.argv.includes('review')) {
     assert.deepEqual(errors, [])
@@ -127,10 +172,56 @@ try {
         await snap('landing' + i)
       }
     await step('開大堂門', 'ground')
-    await step('走到美安街', 'lobby')
-    await p.waitForSelector('#restart')
-    assert.deepEqual(errors, [])
+    await step('進入大堂')
+    await step('開旅館門', 'lobby')
+    await step('走到美安街', 'gate')
+    const wait = async (label) =>
+      p.waitForFunction((t) => {
+        const v = document.querySelector('#verb')
+        return !v.disabled && v.textContent === t
+      }, label)
+    await wait('回到大堂')
     await snap('finish')
+    await tap('#shut')
+    await wait('開旅館門')
+    await snap('return')
+    await tap('#outside')
+    await p.waitForSelector('#restart')
+    await tap('#restart')
+    await step('開旅館門')
+    await step('回到大堂')
+    await wait('進入樓梯')
+    if (mobile) await tap('#shut')
+    else await p.keyboard.press('c')
+    await step('開大堂門')
+    await step('進入樓梯')
+    await step('自動上樓')
+    if (!process.argv.includes('full')) await tap('#fast')
+    else
+      for (let i = 1; i <= 5; i++) {
+        await p.waitForFunction(
+          (n) => document.querySelector('#place').textContent.includes(n + ' / F'),
+          i,
+        )
+        console.log('Ascending ' + i + 'F')
+      }
+    const direct = process.argv.includes('direct')
+    if (!direct) {
+      await wait('回五樓走廊')
+      await tap('#shut')
+    }
+    await step('開防火門')
+    await step('回五樓走廊', 'back')
+    if (!direct) {
+      await wait('返回 507')
+      await tap('#shut')
+    }
+    await step('開房門', 'closed507')
+    await step('返回 507')
+    await wait('去房門')
+    assert.equal(await p.locator('body').getAttribute('data-zone'), 'room')
+    await snap('back507')
+    assert.deepEqual(errors, [])
     console.log('Completed')
   }
 } finally {
