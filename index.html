@@ -32,12 +32,46 @@ header{top:calc(12px + env(safe-area-inset-top))}
 }
 @media(max-width:600px){#shots button{font-size:12px;padding:10px 3px;flex-grow:1}#shots{gap:2px}#shots{width:94vw}#credit{font-size:8px}footer{bottom:calc(34px + env(safe-area-inset-bottom))}}
 @media(max-height:490px){header{flex-direction:row}#tip{display:none}#stick{bottom:77px;width:86px;height:86px}}
+
+[hidden]{display:none!important}
+body.play main>header,body.play footer,body.play #credit{display:none}
+body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234d)}
+#story{position:absolute;inset:0;pointer-events:none}
+#story button{pointer-events:auto;touch-action:manipulation}
+#story header{display:flex;align-items:start;flex-direction:row;gap:4px}
+#story header div{display:grid;gap:.42rem}
+#place{letter-spacing:.14em;font-size:15px}
+#story small{color:#bdccd1;font-size:12px}
+#angles{position:absolute;bottom:7vh;left:3vw;overflow-x:auto;max-width:calc(93vw - 150px);white-space:nowrap;scrollbar-width:none}
+#angles button{background:#171124c2;border:1px solid #f8e4c428}
+#angles button.active,#angles button:hover{background:#bbd2d1;color:#25182a}
+#bar{position:absolute;bottom:3vh;left:3vw}
+#hint{font-size:13px;color:#fff5de}
+#verb,#fast{position:absolute;bottom:7vh;right:3vw;min-width:118px;padding:10px 14px;background:#bbd2d1;color:#231930;font-weight:650}
+#verb[disabled]{visibility:hidden}
+#fast{color:#fff4df;background:#21172dbb}
+#verb:hover{background:#fff0cd}
+.locked{display:none!important}
+@media(max-width:900px),(pointer:coarse){
+#story header{top:18px;left:4vw;right:4vw}
+#story header nav button{padding:8px;font-size:12px}
+#bar{bottom:2vh}
+#hint{font-size:11px}
+#angles{bottom:calc(3vh + 18px);max-width:94vw}
+#angles button{font-size:13px;padding:9px 10px}
+#verb,#fast{bottom:calc(4vh + 75px);min-width:0;padding:10px 15px;font-size:14px}
+}
 </style></head>
 <body>
 <main>
-<header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET · 場景試玩</small></div>
-<nav><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
+<header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET · 街區漫遊</small></div>
+<nav><button id="restart">旅館</button><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
 <div id="stick" aria-label="移動搖桿"><span></span></div><footer><nav id="shots"></nav><div id="tip">拖動環視　WASD 移動　Q / E 升降　H 隱藏介面</div></footer>
+<section id="story" hidden>
+<header><div><small>九龍未明　/　<span id="clock">06:17</span></small><b id="place">美安旅館　507</b></div>
+<nav><button id="turn">轉身</button><button id="outside">街區漫遊</button></nav></header>
+<nav id="angles" aria-label="選擇機位"></nav><div id="bar"><div id="hint"></div></div>
+<button id="verb"></button><button id="fast" hidden>跳到地下</button></section>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://openfreemap.org">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://portal.csdi.gov.hk/">© 香港特區政府及有關機構 · 地政總署 CSDI</a></div>
 </main><div id="load">正在走進美安街 …</div>
 <script type="module" src="/src/main.js"></script></body></html>

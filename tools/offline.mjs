@@ -3,6 +3,7 @@ import fs from 'node:fs'
 const bundle = await build({
   build: {
     write: false,
+    assetsInlineLimit: 8 * 1024 * 1024,
     rollupOptions: { input: 'src/main.js', output: { inlineDynamicImports: true } },
   },
 })

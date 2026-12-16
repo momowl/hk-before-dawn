@@ -62,6 +62,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
   field.minFilter = field.magFilter = T.LinearFilter
   field.needsUpdate = true
   const uniforms = {
+    story: { value: false },
     pigmentMap: { value: pigment() },
     eye: { value: camera.position },
     scale: { value: 1 },
@@ -90,6 +91,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
       precision highp sampler3D;
       uniform sampler3D visibilityMap,spill;
       uniform sampler2D facade,pigmentMap;
+      uniform bool story;
       uniform vec3 eye;
       uniform float scale;
       // A grouped value study of the block, shared by wall planes and receding details.
@@ -111,6 +113,12 @@ export async function renderer(canvas, atlas, geometries, lights) {
       varying vec3 face;
       varying vec2 st;
       void main(){
+        if(story){
+          if(abs(world.x+1.225)<1.026 && world.y>16.71 && world.y<18.42 && world.z>4.89 && world.z<5.64)discard;
+          // Open the blue window through the exterior shell, and clear the covered entry.
+          if(abs(world.x+10.13)<1.025 && world.y>16.71 && world.y<18.42 && world.z> -7.3 && world.z< -6.47)discard;
+          if(abs(world.x+8.97)<1.18 && world.y<2.55 && world.z> -7.45 && world.z< -5.07)discard;
+        }
         float projected=distance(eye,world)*scale;
         float simplify=smoothstep(14.,${mergeDistance}.,projected);
         float softened=smoothstep(5.,23.,projected);
@@ -184,7 +192,13 @@ export async function renderer(canvas, atlas, geometries, lights) {
           if(world.y>44. && up>.7)merge*=.37;
           colour=mix(colour,wash(world,block),merge);
         }
-        gl_FragColor=vec4(mist(haze(colour,d),world),1.);
+        vec3 view=mist(haze(colour,d),world);
+        if(story){
+          float across=smoothstep(3.,10.,d)*smoothstep(4.,15.,cameraPosition.y);
+          vec3 pearl=mix(vec3(.89,.782,.695),vec3(.831,.891,.945),smoothstep(10.,26.,world.y));
+          view=mix(view,pearl,.32*across)+.154*across;
+        }
+        gl_FragColor=vec4(view,1.);
       }`,
   })
   for (const geo of geometries) scene.add(new T.Mesh(geo, walls))
@@ -197,6 +211,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
       detail.push(cell)
     }
   }
+  const exterior = scene.children.slice()
   const sky = new T.Mesh(
     new T.SphereGeometry(365, 36, 22),
     new T.ShaderMaterial({
@@ -283,14 +298,22 @@ export async function renderer(canvas, atlas, geometries, lights) {
     type: mobile || !gl.extensions.has('EXT_color_buffer_float') ? T.UnsignedByteType : T.HalfFloatType,
     samples: mobile ? 0 : 2,
   })
+  rt.depthTexture = new T.DepthTexture(2, 2, T.UnsignedIntType)
   const post = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
   const size = new T.Vector2()
   const pass = new T.ShaderMaterial({
-    uniforms: { frame: { value: rt.texture }, size: { value: size } },
+    uniforms: {
+      frame: { value: rt.texture },
+      depth: { value: rt.depthTexture },
+      ink: uniforms.story,
+      size: { value: size },
+    },
     vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
-    uniform sampler2D frame;
+    uniform sampler2D frame,depth;
+    uniform bool ink;
+    float zAt(vec2 pt){return .075/(1.0001364-texture2D(depth,pt).r);}
     uniform vec2 size;
     varying vec2 st;
     float luma(vec3 a){return dot(a,vec3(.3,.55,.15));}
@@ -309,8 +332,30 @@ export async function renderer(canvas, atlas, geometries, lights) {
         halo+=max(vec3(0.),s-.75);
         if(i<4)edge+=max(0.,luma(texture2D(frame,st+1.4*v).rgb)-luma(col));
       }
+      if(ink){
+        float z=zAt(st),pen=0.,occlusion=0.;
+        float noise=fract(sin(dot(floor(gl_FragCoord.xy*.25),vec2(32.31,4.11)))*4101.);
+        for(int j=0;j<8;j++){
+          float phi=float(j)*.7854;
+          vec2 v=vec2(cos(phi),sin(phi))*px;
+          float diff=zAt(st+v*(1.32+noise*.43))-z;
+          pen=max(pen,smoothstep(.009,.037,diff/z));
+          float near=z-zAt(st+v*(5.+float(j%3)*5.));
+          occlusion+=smoothstep(.012,.052,near/z)*(1.-smoothstep(.07,.42,near));
+        }
+        col*=1.-.055*occlusion;
+        col=mix(col,vec3(.046,.027,.09),pen*.79*(1.-smoothstep(6.,22.,z)));
+        col+=vec3(.027,.016,.014)*(noise-.5);
+      }
       col+=halo*vec3(.099,.069,.065);
       col-=vec3(.17,.135,.086)*min(edge,1.2);
+      if(ink){
+        // Silvered shadows, washed blue daylight and a little colour left in the inks.
+        float y=luma(col);
+        float strength=.405+.085*smoothstep(.45,.86,y);
+        col=mix(vec3(y),col,strength);
+        col=col*vec3(.892,.992,1.037)+vec3(.009,.022,.036)+smoothstep(.41,.94,y)*vec3(.069,.024,.003);
+      }
       col=(col-.3)*1.12+.29;
       col*=1.05-.5*dot(q,q);
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -331,12 +376,27 @@ export async function renderer(canvas, atlas, geometries, lights) {
   }
   resize()
   function draw() {
+    // Enclosed floors have no sightline onto the street.
+    const enclosed =
+      interior.visible && camera.position.z < -14 && camera.position.y < 15 && camera.position.y > 3.7
+    road.visible = !enclosed && (!interior.visible || camera.position.y < 4 || camera.rotation.x < -0.6)
+    for (const obj of exterior)
+      obj.visible =
+        !enclosed &&
+        (!interior.visible || !['中英樓 · 青窗', '中美樓 · 金窗'].includes(obj.geometry.name))
     uniforms.scale.value = viewScale(camera.fov)
-    for (const cell of detail) cell.update(camera.position, uniforms.scale.value)
+    if (!enclosed) for (const cell of detail) cell.update(camera.position, uniforms.scale.value)
     gl.setRenderTarget(rt)
     gl.render(scene, camera)
     gl.setRenderTarget(null)
     gl.render(post, ortho)
   }
-  return { draw, camera, resize, dawn: uniforms.dawn }
+  const interior = new T.Group()
+  interior.visible = false
+  scene.add(interior)
+  function inside(active) {
+    interior.visible = active
+    uniforms.story.value = active
+  }
+  return { draw, camera, resize, dawn: uniforms.dawn, interior, inside }
 }

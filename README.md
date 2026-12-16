@@ -2,15 +2,27 @@
 
 [打开公开试玩版](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) · [南窗视角](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=7) · [English](#english)
 
-沿着大角咀美安街走过 83 米，从乐群街望向大角咀道。按 **4** 看两排楼宇怎样把天光收窄成一条线，再按 **1** 回到街面。切换 **L**，可以看见同一块搪瓷招牌在蓝调和破晓时怎样照亮窗框。
+清晨六点十七分，美安旅馆 507。阿晴来港一年，靠替小店画悬空涂鸦接活。台灯下，斗鱼的草稿和成稿并排钉着，旁边还有一张没收齐尾款的单子。沿着晾画绳望向街对面，可以看到另一间相同的 507。
 
-![街口，蓝调](docs/blue.jpg)
+![美安旅馆 507](docs/room.jpg)
+
+## 探索旅馆
+
+[工作桌](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=desk) · [画笔](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=tools) · [床边](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=bed) · [隔窗](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=window) · [对面](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=twin)
+
+拖动环视，桌面用 WASD 走动，滚轮变焦。手机用左下角摇杆移动，横滑底栏切换机位。选「樓道」，用右下角的动作按钮、E 或空格开门。可自行沿扶手下五层折返楼梯，也可选择「自動下樓」或「跳到地下」。点「街區漫遊」可直接切到外景。从外景点「旅館」回到客房。
+
+| 工作桌 | 床边 |
+| --- | --- |
+| ![悬空涂鸦](docs/desk.jpg) | ![床边](docs/bed.jpg) |
+
+本版集中在环境建模和走动体验。人物、剧情触发和循环解谜暂未开放。旅馆名称、人物背景、楼层、户型和室内陈设均为虚构。两个房间共用一套几何和材质，隔街旋转 180 度放置。对面机位供勘景，通向街道的动线在阿晴这一侧。
 
 ## 打开街区
 
-手机用左下角摇杆移动，拖动画面环视，双击切换界面。可用桌面键盘或手机底部按钮切换机位。公开版为场景试玩。
+[从街口开始](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1)。手机用左下角摇杆移动，拖动画面环视，双击切换界面。可用桌面键盘或手机底部按钮切换机位。公开版为场景试玩。
 
-需要导出模型时，下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。选择右上角「匯出 GLB」即可得到米制模型，约 50 MiB。
+需要导出外景模型时，下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。进入「街區漫遊」，选择右上角「匯出 GLB」即可得到米制模型，约 50 MiB。
 
 | 操作 | 效果 |
 |---|---|
@@ -42,11 +54,11 @@
 
 ![街区](docs/block.jpg)
 
-沿街支架、窗台、冷气机、晾衣架、管线、屋顶设施、的士和店面通过独立几何生成。原创灯箱和店名设定在虚构的近未来。幕墙与楼体按原始折线布置，路缘、车位、窗格、天台和招牌等细节属于美术设计。道路按平面近似，背景的街道和建筑仅用于构图。街区目前可供勘景，尚无可进入的室内、完整碰撞或剧情任务。
+沿街支架、窗台、冷气机、晾衣架、管线、屋顶设施、的士和店面通过独立几何生成。原创灯箱和店名设定在虚构的近未来。幕墙与楼体按原始折线布置，路缘、车位、窗格、天台和招牌等细节属于美术设计。道路按平面近似，背景的街道和建筑仅用于构图。旅馆以外的建筑仅做外景，街区漫游只有简化的碰撞限制。
 
-### 每次循环，第一眼看见谁？
+### 外景中的两扇窗
 
-北侧青窗与南侧金窗各挂着一只红纸鸟。按 **6** 和 **7** 看同一条街的两个方向。我们把相距约 13.74 米的两个窗外机位作为游戏开场的候选位置，室内暂用绘制的光影表现。有关取景与隔窗视线的依据见[外景研究记录](docs/sources.md#外景第二轮)。
+北侧青窗与南侧金窗各挂着一只红纸鸟。按 **6** 和 **7** 看同一条街的两个方向。两个窗外机位相距约 13.74 米。街景模式保留原先的浅窗景。旅馆模式在相同位置打开外墙，用真正的三维房间取代窗景。有关取景与隔窗视线的依据见[外景研究记录](docs/sources.md#外景第二轮)。
 
 | 从北窗望向南窗 | 从南窗望向北窗 |
 | --- | --- |
@@ -56,10 +68,12 @@
 
 ## 渲染
 
+- **客房**　[卧室和布料](src/story/bedroom.js)、[工作桌与行李](src/story/trade.js)、[走廊和楼梯](src/story/landing.js)用程序化几何搭建。[材质](src/story/workshop.js)使用两张为本项目生成的纹理图集，分别包含斗鱼设计稿与表面材料、旧墙面与布料。模型按变换和材质合批，门扇有独立转轴。[场景控制](src/story/chapter.js)负责机位、行走和开门。室内用窗框投光近似、接触阴影和深度描边统一画面。
+
 - **静态遮挡**　沿建筑高度栅格检测 16 个方位、3 个仰角斜率，另存两个方向的直射可见度。有效区域约 144 × 96 × 54 米。固定场景数据在 public/sky.bin 中。
 - **灯光与表面**　按灯箱位置在半米间距的三维网格中累加染色。窗光、污迹与笔触固定在世界或立面坐标。招牌及窗户共享一张程序绘制的 4096 像素方形图集。
 - **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
-- **GLB**　共 26 个网格，425,701 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
+- **外景 GLB**　共 26 个网格，425,701 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
 
 ![从天台高度俯看](docs/rooftop.jpg)
 
@@ -79,6 +93,8 @@ npm run offline
 离线构建写入 dist/Mei-On-Street.html。更新仓库里的预览前，将它复制到 preview/ 下。测试脚本使用本地 Google Chrome，检查网页渲染、移动与导出。截图和 GLB 写入 .cache/。
 
 ```sh
+node tools/play.mjs full
+node tools/play.mjs mobile walk
 node tools/capture.mjs 8 6 7 1 2 3 4 5 1 l glb
 node tools/check.mjs .cache/Mei-On-Street.glb
 ```
@@ -90,7 +106,7 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 
 ## English
 
-[Walk through Mei On Street](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in Tai Kok Tsui, Kowloon. This is an interactive environment study with two lighting conditions, eight camera stations and a free camera. Use WASD and drag, or use the touch joystick. Keys 6 and 7 show two facing windows. The offline build also exports a GLB. There are no missions or accessible rooms yet.
+[Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. The current release is an environment study without characters or story triggers. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
 
 ## License
 

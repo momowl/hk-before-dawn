@@ -1,3 +1,4 @@
+import { chapter } from './story/chapter.js'
 import { checkViews } from './opposite.js'
 import * as T from 'three'
 import { atlas } from './art.js'
@@ -23,7 +24,11 @@ async function start() {
   if (new URLSearchParams(location.search).has('check')) {
     document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
   }
-  const { draw, camera, resize, dawn } = await renderer(canvas, texture, geo, lights)
+  const engine = await renderer(canvas, texture, geo, lights)
+  const { draw, camera, resize, dawn } = engine
+  let game
+  const playing = () => game?.enabled
+  $('#restart').onclick = () => location.assign(location.pathname + '?look=room')
   const touch = matchMedia('(pointer:coarse)').matches
   const stick = $('#stick'),
     knob = stick.firstElementChild
@@ -88,7 +93,9 @@ async function start() {
     $('main').hidden = !$('main').hidden
   }
   $('#hide').onclick = hide
-  canvas.ondblclick = hide
+  canvas.ondblclick = () => {
+    if (!playing()) hide()
+  }
   $('#roam').onclick = () => walking(!walk)
   $('#light').onclick = () => {
     dawn.value = 1 - dawn.value
@@ -117,7 +124,7 @@ async function start() {
     pointer = null
   }
   canvas.onpointermove = (e) => {
-    if (!pointer) return
+    if (!pointer || (playing() && !game.canLook())) return
     camera.rotation.y -= (e.clientX - pointer[0]) * 0.0036
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x - (e.clientY - pointer[1]) * 0.0036,
@@ -129,7 +136,8 @@ async function start() {
   }
   canvas.onwheel = (e) => {
     e.preventDefault()
-    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.044, 23, 96)
+    if (playing() && !game.canLook()) return
+    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.044, playing() ? 5 : 23, 96)
     camera.updateProjectionMatrix()
     dirty = true
   }
@@ -137,6 +145,13 @@ async function start() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     keys.add(e.code)
     if (e.repeat) return
+    if (playing()) {
+      if (e.code === 'KeyE' || e.code === 'Space') {
+        e.preventDefault()
+        game.doAction()
+      }
+      return
+    }
     if ('12345678'.includes(e.key)) view(Number(e.key) - 1)
     if (e.code === 'KeyH') hide()
     if (e.code === 'KeyF') walking(!walk)
@@ -158,7 +173,19 @@ async function start() {
     previous = now
     const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
     direction.set(axis('D', 'A') + joystick.x, walk ? 0 : axis('E', 'Q'), axis('S', 'W') + joystick.y)
-    if (direction.lengthSq()) {
+    if (playing()) {
+      if (game.update(dt)) dirty = true
+      const turn = Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))
+      if (turn && game.canLook()) {
+        camera.rotation.y += turn * dt * 2.2
+        dirty = true
+      }
+      if (direction.lengthSq()) {
+        direction.y = 0
+        direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
+        if (game.walk(direction.multiplyScalar(dt * 2.4))) dirty = true
+      }
+    } else if (direction.lengthSq()) {
       direction.clampLength(0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
       const old = pos.clone()
       pos.addScaledVector(direction, dt * (keys.has('ShiftLeft') ? 10 : 3.5))
@@ -185,6 +212,23 @@ async function start() {
   view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, shots.length - 1))
   if (touch && !query.has('view')) walking(true)
   if (query.has('clean')) hide()
+  const street = () => {
+    const end = game?.ended
+    if (game) game.enabled = false
+    engine.inside(false)
+    $('#light').textContent = dawn.value ? '破曉' : '藍調'
+    $('#story').hidden = true
+    document.body.classList.remove('play')
+    stick.classList.remove('locked')
+    if (!end) view(0)
+    walking(true)
+    dirty = true
+  }
+  if (!query.has('view') && !query.has('check') && !query.has('clean')) {
+    document.body.classList.add('play')
+    $('#story').hidden = false
+    game = await chapter(engine, street)
+  }
   draw()
   $('#load').remove()
   document.body.dataset.ready = '1'
