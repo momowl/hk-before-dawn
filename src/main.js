@@ -1,0 +1,163 @@
+import * as T from 'three'
+import { atlas } from './art.js'
+import { model } from './city.js'
+import { renderer } from './render.js'
+
+const $ = (s) => document.querySelector(s)
+const shots = [
+  ['街口', [-30.5, 1.44, -1.98], [0, 7.35, 0.82], 66],
+  ['騎樓', [2, 2.1, 2.3], [-14, 4.33, -4.8], 68],
+  ['對窗', [-19, 14.3, -5.29], [-7, 12.6, 5.35], 69],
+  ['天台', [-39.2, 48.6, -0.62], [5, 11, -0.65], 64],
+  ['鳥瞰', [-73, 143, 40], [0, 18, 0], 46],
+]
+const canvas = document.createElement('canvas')
+document.body.prepend(canvas)
+async function start() {
+  const { texture, rects } = atlas(),
+    { geo, lights } = model(rects)
+  const { draw, camera, resize, dawn } = await renderer(canvas, texture, geo, lights)
+  const keys = new Set(),
+    direction = new T.Vector3()
+  let previous = performance.now(),
+    walk = false,
+    dirty = true,
+    pointer = null,
+    zoom = 0
+  const pos = camera.position
+  camera.rotation.order = 'YXZ'
+  function walking(state) {
+    walk = state
+    $('#roam').textContent = walk ? '飛行' : '步行'
+    if (walk) {
+      pos.y = 1.66
+      pos.x = T.MathUtils.clamp(pos.x, -40, 43)
+      pos.z = T.MathUtils.clamp(pos.z, -5.1, 3.4)
+    }
+    dirty = true
+  }
+  const buttons = shots.map(([name], i) => {
+    const button = document.createElement('button')
+    button.textContent = i + 1 + ' ' + name
+    button.onclick = () => view(i)
+    $('#shots').append(button)
+    return button
+  })
+  function view(i) {
+    const [, eye, target, fov] = shots[i]
+    walking(false)
+    pos.set(...eye)
+    camera.lookAt(...target)
+    zoom = fov
+    camera.fov = fov
+    camera.updateProjectionMatrix()
+    buttons.forEach((b, n) => b.classList.toggle('active', n === i))
+    dirty = true
+  }
+  function hide() {
+    $('main').hidden = !$('main').hidden
+  }
+  $('#hide').onclick = hide
+  canvas.ondblclick = hide
+  $('#roam').onclick = () => walking(!walk)
+  $('#light').onclick = () => {
+    dawn.value = 1 - dawn.value
+    $('#light').textContent = dawn.value ? '破曉' : '藍調'
+    dirty = true
+  }
+  $('#export').onclick = async () => {
+    const btn = $('#export')
+    btn.disabled = true
+    btn.textContent = '匯出中…'
+    try {
+      const { exportModel } = await import('./export.js')
+      await exportModel(geo, texture)
+    } finally {
+      btn.disabled = false
+      btn.textContent = '匯出 GLB'
+    }
+  }
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    pointer = [e.clientX, e.clientY]
+  }
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    pointer = null
+  }
+  canvas.onpointermove = (e) => {
+    if (!pointer) return
+    camera.rotation.y -= (e.clientX - pointer[0]) * 0.0036
+    camera.rotation.x = T.MathUtils.clamp(
+      camera.rotation.x - (e.clientY - pointer[1]) * 0.0036,
+      -1.56,
+      1.56,
+    )
+    pointer = [e.clientX, e.clientY]
+    dirty = true
+  }
+  canvas.onwheel = (e) => {
+    e.preventDefault()
+    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.044, 23, 96)
+    camera.updateProjectionMatrix()
+    dirty = true
+  }
+  window.onkeydown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    keys.add(e.code)
+    if (e.repeat) return
+    if ('12345'.includes(e.key)) view(Number(e.key) - 1)
+    if (e.code === 'KeyH') hide()
+    if (e.code === 'KeyF') walking(!walk)
+    if (e.code === 'KeyL') $('#light').click()
+    if (e.code === 'KeyR') {
+      camera.fov = zoom
+      camera.updateProjectionMatrix()
+      dirty = true
+    }
+  }
+  window.onkeyup = (e) => keys.delete(e.code)
+  window.onblur = () => keys.clear()
+  window.onresize = () => {
+    resize()
+    dirty = true
+  }
+  function animate(now) {
+    const dt = Math.min(0.075, (now - previous) / 1000)
+    previous = now
+    const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
+    direction.set(axis('D', 'A'), walk ? 0 : axis('E', 'Q'), axis('S', 'W'))
+    if (direction.lengthSq()) {
+      direction.normalize().applyAxisAngle(new T.Vector3(0, 1, 0), camera.rotation.y)
+      const old = pos.clone()
+      pos.addScaledVector(direction, dt * (keys.has('ShiftLeft') ? 10 : 3.5))
+      pos.y = T.MathUtils.clamp(pos.y, 0.46, 175)
+      if (walk) {
+        pos.x = T.MathUtils.clamp(pos.x, -41.5, 45)
+        pos.z = T.MathUtils.clamp(pos.z, -4.9, 3.36)
+        for (const [x, z] of [
+          [-12, 1.61],
+          [18, -3.08],
+          [29, 1.74],
+        ])
+          if (Math.abs(pos.x - x) < 2.71 && Math.abs(pos.z - z) < 1.22) pos.copy(old)
+      }
+      dirty = true
+    }
+    if (dirty) {
+      draw()
+      dirty = false
+    }
+    requestAnimationFrame(animate)
+  }
+  const query = new URLSearchParams(location.search)
+  view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, 4))
+  if (query.has('clean')) hide()
+  draw()
+  $('#load').remove()
+  document.body.dataset.ready = '1'
+  requestAnimationFrame(animate)
+}
+start().catch((e) => {
+  console.error(e)
+  $('#load').textContent = '載入失敗 · ' + e.message
+})

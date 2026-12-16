@@ -1,0 +1,20 @@
+{
+  "name": "hk-before-dawn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node tools/check.mjs",
+    "offline": "node tools/offline.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1",
+    "prettier": "3.6.2",
+    "vite": "7.2.2"
+  }
+}
