@@ -1,3 +1,4 @@
+import { weather } from './signs.js'
 // All signage, interior silhouettes and brush masks are drawn locally.
 import * as T from 'three'
 export function random(seed) {
@@ -92,9 +93,11 @@ export function atlas() {
     tile('h' + i, (i % 4) * 1024, (i >> 2) * 256, 1024, 256, (w, h) => {
       fill(bg, 0, 0, w, h)
       border(fg, w, h, 5, 13)
+      if (i % 3 === 1) border(fg, w, h, 2, 23)
       const step = 920 / name.length
       Array.from(name).forEach((c, j) => text(c, 52 + (j + 0.5) * step, 103, 158, fg, step * 0.92))
       text('—   ' + en.split('').join(' ') + '   —', 512, 217, 32, fg, 922)
+      weather(g, w, h, i, random(903 + i))
     })
     tile('v' + i, i * 256, 1024, 256, 1024, (w, h) => {
       fill('#231932', 0, 0, w, h)
@@ -113,6 +116,7 @@ export function atlas() {
       fill(fg, 32, 893, 192, 91)
       g.shadowBlur = 0
       text(i % 3 ? '◀  2 F' : '24 H', 128, 942, 54, bg, 174)
+      weather(g, w, h, i, random(288 + i))
     })
   })
   for (let i = 0; i < 16; i++)
@@ -235,6 +239,26 @@ export function atlas() {
       g.fill()
       fill('#fffbea', x - 46, 217, 92, 5)
     })
+  for (let i = 0; i < 4; i++)
+    tile('sample' + i, 1024 + i * 170, 3590, 170, 244, () => {
+      const rr = random(i + 16)
+      fill(['#efa465', '#83c2ba', '#cf8f84', '#cfa357'][i], 0, 0, 170, 244)
+      g.fillStyle = '#ffeabb'
+      g.beginPath()
+      g.arc(38 + rr() * 90, 80, 25, 0, Math.PI * 2)
+      g.fill()
+      for (let j = 0; j < 15; j++) {
+        const y = 80 + rr() * 101
+        fill(j % 3 ? '#394053' : '#744052', j * 13, y, 23, 180)
+        for (let k = 0; k < 5; k++) fill('#db985a', j * 13 + 3, y + k * 12 + 4, 5, 4)
+      }
+      fill('#263548', 0, 187, 170, 62)
+      for (let k = 0; k < 17; k++) fill('#d29b74', rr() * 166, 196 + rr() * 46, rr() * 38, 3)
+    })
+  tile('drop', 1720, 3590, 320, 100, () => {
+    fill('#dcc6a4', 0, 0, 320, 100)
+    text('菲 林 回 收', 160, 54, 58, '#51231e', 285)
+  })
   tile('white', 3500, 3600, 128, 128, () => {})
   const texture = new T.CanvasTexture(g.canvas)
   texture.anisotropy = 4

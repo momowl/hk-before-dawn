@@ -40,3 +40,27 @@ if (process.argv[2]) {
     }
   console.log(g.meshes.length, 'meshes,', triangles, 'triangles, embedded atlas OK')
 }
+
+// Detail cells can be removed only once their entire bounds lie beyond the
+// transition. Zooming must recover the same original indices without a rebuild.
+const { localDetail, viewScale } = await import('../src/distance.js')
+const T = await import('three')
+const sample = new T.BufferGeometry()
+sample.setAttribute(
+  'position',
+  new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 60, 0, 0, 61, 0, 0, 61, 1, 0], 3),
+)
+sample.setIndex([0, 1, 2, 3, 4, 5])
+sample.computeBoundingSphere()
+const { draw, update } = localDetail(sample)
+const eye = new T.Vector3()
+update(eye, viewScale(66))
+assert.equal(draw.drawRange.count, 3)
+update(eye, viewScale(28))
+assert.equal(draw.drawRange.count, 6)
+update(eye.set(150, 0, 0), viewScale(66))
+assert.equal(draw.drawRange.count, 0)
+update(eye.set(60, 0, 0), viewScale(66))
+assert.deepEqual(Array.from(draw.index.array.slice(0, 3)), [3, 4, 5])
+assert.deepEqual(Array.from(sample.index.array), [0, 1, 2, 3, 4, 5])
+console.log('Culling, zoom recovery and export geometry OK')

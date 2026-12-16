@@ -12,7 +12,7 @@ button:hover,button.active{background:#ffe4b5;color:#241932}h1{margin:0;font-siz
 small{font:11px monospace;letter-spacing:.12em}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
 #credit{position:absolute;bottom:4px;right:8px;font-size:10px;opacity:.8}
 strong{color:#ffdb98}#load{position:fixed;inset:0;display:grid;place-content:center;letter-spacing:.3em;background:#15172b}
-@media(max-width:760px){header,footer{align-items:start;flex-direction:column}button{padding:8px}#tip{font-size:11px}#credit{font-size:8px}}
+@media(max-width:760px){header,footer{align-items:start;flex-direction:column}button{padding:8px}#tip{font-size:11px}#credit{font-size:8px}footer{bottom:calc(34px + env(safe-area-inset-bottom))}}
 
 #stick{display:none}
 button{font-size:14px}
@@ -30,7 +30,7 @@ header{top:calc(12px + env(safe-area-inset-top))}
 #shots{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:94vw}
 #credit{font-size:9px;bottom:calc(5px + env(safe-area-inset-bottom))}
 }
-@media(max-width:600px){#shots button{font-size:12px;padding:10px 4px;flex-grow:1}#shots{width:94vw}#credit{font-size:8px}}
+@media(max-width:600px){#shots button{font-size:12px;padding:10px 3px;flex-grow:1}#shots{gap:2px}#shots{width:94vw}#credit{font-size:8px}footer{bottom:calc(34px + env(safe-area-inset-bottom))}}
 @media(max-height:490px){header{flex-direction:row}#tip{display:none}#stick{bottom:77px;width:86px;height:86px}}
 </style></head>
 <body>

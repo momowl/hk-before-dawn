@@ -1,3 +1,4 @@
+import { wear, rails, bladeMount, photoLab } from './signs.js'
 import { focusBay, opposite } from './opposite.js'
 import buildings from '../data/buildings.json'
 import { builder } from './geometry.js'
@@ -42,7 +43,7 @@ export function model(rects) {
       box(x, 2.78, 0.51, w - 0.5, 0.08, 0.07, 'ffe9bd', 1.6)
     } else panel(x, 1.53, 0.201, w - 0.36, 2.74, pick(['867a83', 'a9acaa', '638186']), 's' + (id % 8))
     box(x, 3.4, 0.43, w - 0.12, 0.98, 0.54, '241b2d')
-    panel(x, 3.4, 0.709, w - 0.25, 0.89, 'ffffff', 'h' + id, open ? 1.1 : 0.38)
+    panel(x, 3.4, 0.709, w - 0.25, 0.89, 'ffffff', 'h' + id, open ? 1.07 - 0.34 * wear[id] : 0.28)
     if (hero && id % 3 !== 1) {
       const steps = 15,
         q = w / steps
@@ -56,6 +57,10 @@ export function model(rects) {
         cable(p(x + i * w * 0.46, 1.97, 0.25), p(x + i * w * 0.46, 2.55, 1.56), 0.022, 0, metal, 1)
     }
     if (!hero) return
+    layer('Signs · hardware')
+    rails(pen, { p, box }, x, w, id)
+    if (id === 3 && Math.abs(p(x, 0, 0)[0] + 21) < 0.2) photoLab({ p, box, panel }, x, pen)
+    layer('Mei On · ground floor')
     if (open) lights.push([p(x, 2.4, 1.1), id % 2 ? 'ffa553' : '6ef8ff', 3.7])
     if (id % 4 === 0 && open) kiosk({ box, panel }, x, w, id)
     panel(x - w * 0.5 + 0.14, 1.72, 0.51, 0.29, 0.59, 'ffffff', 'p' + (id % 4))
@@ -72,8 +77,11 @@ export function model(rects) {
         cable(p(a, b, 0.1), p(a, b + 0.77, 2.37), 0.03, 0, metal, 1)
       }
       box(a, y, 1.88, 0.32, h + 0.12, l + 0.13, '21192b')
-      for (let k of [-1, 1]) blade(a + k * 0.165, y, 1.88, l, h, 'v' + id, 1.16, k)
-      lights.push([p(a, y, 1.98), stores[id][3], 4.2])
+      for (let k of [-1, 1]) blade(a + k * 0.165, y, 1.88, l, h, 'v' + id, 1.27 - 0.255 * wear[id], k)
+      layer('Signs · hardware')
+      bladeMount(pen, { p, box }, a, y, h, l, id)
+      layer('Mei On · ground floor')
+      lights.push([p(a, y, 1.98), stores[id][3], 4.5 - wear[id] * 1.25])
       box(a, y, 1.88 + l / 2 + 0.073, 0.106, h, 0.026, id % 2 ? 'ff7055' : 'f94d58', 1.22)
     }
   }
@@ -118,6 +126,7 @@ export function model(rects) {
           box(w / 2, top + 0.26, 0.01, w, 0.54, 0.22, wall)
           box(w / 2, top + 0.55, 0.04, w + 0.15, 0.12, 0.33, 'edc4a7')
           if (main) {
+            layer(b.name + ' · roof')
             rooftop(pen, F, top, w, pick(plaster))
             cable(p(0.5, top, -0.5), p(0.5, top + 3 + r() * 6, -0.5), 0.044, 0, metal, 1)
           }

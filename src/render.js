@@ -1,3 +1,4 @@
+import { localDetail, viewScale, mergeDistance } from './distance.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { castSun, pigment, sunlight } from './paint.js'
@@ -62,6 +63,8 @@ export async function renderer(canvas, atlas, geometries, lights) {
   field.needsUpdate = true
   const uniforms = {
     pigmentMap: { value: pigment() },
+    eye: { value: camera.position },
+    scale: { value: 1 },
     spill: { value: spillTexture(lights) },
     facade: { value: atlas },
     visibilityMap: { value: field },
@@ -87,10 +90,30 @@ export async function renderer(canvas, atlas, geometries, lights) {
       precision highp sampler3D;
       uniform sampler3D visibilityMap,spill;
       uniform sampler2D facade,pigmentMap;
+      uniform vec3 eye;
+      uniform float scale;
+      // A grouped value study of the block, shared by wall planes and receding details.
+      vec3 wash(vec3 at,vec3 block){
+        float wall=1.-step(42.,abs(at.x));
+        float x=mix(at.z,at.x,wall);
+        float bay=floor((x+5.)/9.);
+        float level=floor((at.y-4.12)/8.8);
+        float swatch=fract(sin(dot(vec2(bay,level),vec2(43.9,83.3)))*2875.);
+        float sunEdge=smoothstep(12.,42.,at.y+mod(x+41.,15.)*.27);
+        float stripe=smoothstep(.1,.17,fract((at.y-4.12)/2.94))*(1.-smoothstep(.79,.95,fract((at.y-4.12)/2.94)));
+        vec3 cold=mix(vec3(.13,.095,.20),vec3(.245,.22,.38),dawn);
+        vec3 warm=mix(vec3(.35,.205,.29),vec3(.98,.435,.28),dawn);
+        vec3 c=mix(cold,warm,sunEdge*(.42+.45*step(0.,at.z)));
+        float bayMark=step(.12,fract(x/5.7))*step(.36,swatch)*stripe;
+        return c*(.87+.24*swatch-.08*stripe-.18*bayMark)+block*.08;
+      }
       varying vec4 dye;
       varying vec3 face;
       varying vec2 st;
       void main(){
+        float projected=distance(eye,world)*scale;
+        float simplify=smoothstep(14.,${mergeDistance}.,projected);
+        float softened=smoothstep(5.,23.,projected);
         vec3 n=normalize(face);
         vec3 pos=world+n*.46;
         vec3 coord=(pos.xzy+vec3(72.,48.,.75))/vec3(144.,96.,54.);
@@ -100,14 +123,22 @@ export async function renderer(canvas, atlas, geometries, lights) {
         vec2 uv=vec2(world.x+world.z,world.y+abs(n.y)*world.z);
         vec3 marks=texture2D(brush,uv*vec2(.126,.098)).rgb-.5;
         vec3 fines=texture2D(brush,uv*.51).rgb-.5;
-        float brushwork=marks.r*.49+marks.g*.31+fines.r*.32+fines.b*.128;
+        float brushwork=(marks.r*.49+marks.g*.31+fines.r*.32+fines.b*.128)*(1.-softened*.86);
         vec2 strokes=uv*vec2(.15,.122)+.014*marks.rg;
         vec3 daub=texture2D(pigmentMap,strokes).rgb-.5;
         vec3 block=texture2D(pigmentMap,strokes*.37+vec2(.082,.03)).rgb-.5;
-        vec3 paint=dye.rgb*texture2D(facade,st).rgb;
+        vec3 texel=texture2D(facade,st,.2*softened+.52*simplify).rgb;
+        if(st.y>.5 && st.y<1.0){
+          vec2 grid=st.y>.75?vec2(4.,16.):vec2(16.,4.);
+          vec2 center=(floor(st*grid)+.5)/grid;
+          vec3 pigment=texture2D(facade,center+vec2(.34,.39)/grid,1.).rgb;
+          float reduction=smoothstep(24.,49.,projected);
+          texel=mix(texel,pigment*.83+vec3(.095,.06,.05),reduction);
+        }
+        vec3 paint=dye.rgb*texel;
         float body=1.-smoothstep(.02,.6,dye.w);
         float chipsize=smoothstep(.16,.35,dot(paint,vec3(.333)));
-        paint+=body*(.09+.91*chipsize)*(.42*daub+.28*block);
+        paint+=body*(.09+.91*chipsize)*(.31*daub*(1.-softened*.84)+.27*block);
         float scratch=texture2D(brush,vec2(uv.x*.28,uv.y*.044)).g;
         float chipped=smoothstep(.57,.65,marks.r*1.3+scratch*.56+fines.r*.28);
         paint=mix(paint,paint.bgr*.76+vec3(.2,.09,.02),chipped*.75);
@@ -143,12 +174,29 @@ export async function renderer(canvas, atlas, geometries, lights) {
         colour+=vec3(.11,.031,.018)*pool*(1.-smoothstep(1.,8.,world.y));
         colour*=.82+.18*smoothstep(.0,.49,world.y);
         colour=mix(colour,paint*(1.+max(0.,dye.w-.83)*.85)+.045*paint*brushwork,min(1.,dye.w));
-        colour+=paint*daub*.25*min(1.,dye.w);
+        colour+=paint*daub*.12*min(1.,dye.w)*(1.-softened);
+        if(world.y>.25){
+          float retain = smoothstep(.42,1.15,dye.w)*(1.-smoothstep(41.,46.,projected));
+          float bulk = smoothstep(2.6,5.4,abs(world.z+.8));
+          float limit = mix(.57,1.,bulk);
+          if(up>.7 && world.y>44.)limit=.54;
+          float merge = simplify*limit*(1.-.51*retain);
+          if(world.y>44. && up>.7)merge*=.37;
+          colour=mix(colour,wash(world,block),merge);
+        }
         gl_FragColor=vec4(mist(haze(colour,d),world),1.);
       }`,
   })
   for (const geo of geometries) scene.add(new T.Mesh(geo, walls))
   Object.assign(uniforms, castSun(gl, scene))
+  const detail = []
+  for (const obj of scene.children) {
+    if (/ · windows$| · glazing$| · hardware$| · service stacks$/.test(obj.geometry.name)) {
+      const cell = localDetail(obj.geometry)
+      obj.geometry = cell.draw
+      detail.push(cell)
+    }
+  }
   const sky = new T.Mesh(
     new T.SphereGeometry(365, 36, 22),
     new T.ShaderMaterial({
@@ -199,13 +247,15 @@ export async function renderer(canvas, atlas, geometries, lights) {
         vec3 a=texture2D(brush,world.xz*.136).rgb-.5;
         vec3 b=texture2D(brush,world.xz*.39).rgb-.5;
         vec3 c=texture2D(brush,world.xz*vec2(.21,.045)).rgb-.5;
-        vec3 knife=texture2D(pigmentMap,world.xz*vec2(.078,.184)).rgb-.5;
-        float wet=smoothstep(-.083,.19,a.r*.38+c.r*.63+b.g*.23+knife.r*.43);
+        vec3 knife=texture2D(pigmentMap,world.xz*vec2(.048,.112)).rgb-.5;
+        float wet=smoothstep(-.07,.22,a.r*.17+c.r*.48+b.g*.13+knife.r*.66);
         vec2 uv=tc.xy/tc.w+vec2(.013*(a.g+b.b),.041*(c.r+b.r)+.012*b.b+.042*knife.r)*(1.25-wet*.9);
-        vec3 img=texture2D(tDiffuse,uv).rgb;
-        vec3 asphalt=vec3(.095,.073,.146)+.18*a.r+.11*b.b+.13*c.g+knife*.12;
+        vec2 smear=vec2(0.,.012*(1.-wet)+.003);
+        vec3 img=texture2D(tDiffuse,uv).rgb*.42;
+        img+=.29*(texture2D(tDiffuse,uv+smear).rgb+texture2D(tDiffuse,uv-smear).rgb);
+        vec3 asphalt=vec3(.095,.073,.146)+.065*a.r+.058*b.b+.08*c.g+knife*.105;
         float f=pow(1.-abs(normalize(cameraPosition-world).y),3.);
-        vec3 col=mix(asphalt,img*(.94+.53*wet),.085+f*.17+wet*.36);
+        vec3 col=mix(asphalt,img*(.94+.53*wet),.076+f*.125+wet*.265);
         float outside=smoothstep(6.,10.,abs(world.z+.7))+smoothstep(39.,47.,abs(world.x));
         col=mix(col,vec3(.183,.157,.208)+.07*a.r+.04*c.g,min(1.,outside)*.87);
         col*=.62+.38*smoothstep(.0,.66,abs(abs(world.z+.76)-4.));
@@ -246,7 +296,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
     float luma(vec3 a){return dot(a,vec3(.3,.55,.15));}
     void main(){
       vec2 q=st-.5,px=1./size;
-      vec2 offset=px*q*3.2;
+      vec2 offset=px*q*1.8;
       vec3 col=texture2D(frame,st).rgb;
       col.r=texture2D(frame,st+offset).r;
       col.b=texture2D(frame,st-offset).b;
@@ -281,6 +331,8 @@ export async function renderer(canvas, atlas, geometries, lights) {
   }
   resize()
   function draw() {
+    uniforms.scale.value = viewScale(camera.fov)
+    for (const cell of detail) cell.update(camera.position, uniforms.scale.value)
     gl.setRenderTarget(rt)
     gl.render(scene, camera)
     gl.setRenderTarget(null)

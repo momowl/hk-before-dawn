@@ -19,6 +19,7 @@ async function start() {
     { geo, lights, windows } = model(rects)
   const { north, south } = windows
   shots.push(['北窗', north.eye, south.eye, 28], ['南窗', south.eye, north.eye, 28])
+  shots.push(['相館', [-23.15, 2.37, -3.05], [-20.76, 2.48, -6.45], 54])
   if (new URLSearchParams(location.search).has('check')) {
     document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
   }
@@ -136,7 +137,7 @@ async function start() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     keys.add(e.code)
     if (e.repeat) return
-    if ('1234567'.includes(e.key)) view(Number(e.key) - 1)
+    if ('12345678'.includes(e.key)) view(Number(e.key) - 1)
     if (e.code === 'KeyH') hide()
     if (e.code === 'KeyF') walking(!walk)
     if (e.code === 'KeyL') $('#light').click()

@@ -10,11 +10,11 @@
 
 手机用左下角摇杆移动，拖动画面环视，双击切换界面。可用桌面键盘或手机底部按钮切换机位。公开版为场景试玩。
 
-需要导出模型时，下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。选择右上角「匯出 GLB」即可得到米制模型，约 44 MiB。
+需要导出模型时，下载 [离线网页](preview/Mei-On-Street.html) 后在支持 WebGL 2 的桌面浏览器打开。网页包含建模代码、着色器、数据和遮挡烘焙。招牌使用本机中文字体绘制，推荐安装繁体中文字体。选择右上角「匯出 GLB」即可得到米制模型，约 50 MiB。
 
 | 操作 | 效果 |
 |---|---|
-| 1 至 7 | 街口、骑楼、对窗、天台俯看、街区鸟瞰、北窗、南窗 |
+| 1 至 8 | 街口、骑楼、对窗、天台俯看、街区鸟瞰、北窗、南窗、相馆 |
 | 拖动、滚轮、R | 环视、调视野、还原视野 |
 | WASD、Shift | 前后左右移动、加速 |
 | F | 在步行与自由飞行间切换。步行限制于主街，避让三辆的士 |
@@ -23,6 +23,12 @@
 | H 或双击画面 | 隐藏或恢复界面 |
 
 ![晨光](docs/dawn.jpg)
+
+### 从街口走近万里照相馆
+
+[切换到相馆橱窗](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=8)。老灯箱的螺钉下方有锈水，右半边灯管渐暗。橱窗外的底片、样照和胶卷回收口会在走近时显现。退到街口，远处的窗格逐渐并成色块。详见[观看距离与材料处理](docs/sources.md)。
+
+![相馆](docs/lab.jpg)
 
 ## 建模依据
 
@@ -53,7 +59,7 @@
 - **静态遮挡**　沿建筑高度栅格检测 16 个方位、3 个仰角斜率，另存两个方向的直射可见度。有效区域约 144 × 96 × 54 米。固定场景数据在 public/sky.bin 中。
 - **灯光与表面**　按灯箱位置在半米间距的三维网格中累加染色。窗光、污迹与笔触固定在世界或立面坐标。招牌及窗户共享一张程序绘制的 4096 像素方形图集。
 - **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
-- **GLB**　共 22 个网格，405,087 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
+- **GLB**　共 26 个网格，425,701 个三角形。保留几何、分层、颜色、UV 和内嵌图集。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
 
 ![从天台高度俯看](docs/rooftop.jpg)
 
@@ -73,7 +79,7 @@ npm run offline
 离线构建写入 dist/Mei-On-Street.html。更新仓库里的预览前，将它复制到 preview/ 下。测试脚本使用本地 Google Chrome，检查网页渲染、移动与导出。截图和 GLB 写入 .cache/。
 
 ```sh
-node tools/capture.mjs 6 7 1 2 3 4 5 1 l glb
+node tools/capture.mjs 8 6 7 1 2 3 4 5 1 l glb
 node tools/check.mjs .cache/Mei-On-Street.glb
 ```
 
@@ -84,7 +90,7 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 
 ## English
 
-[Walk through Mei On Street](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in Tai Kok Tsui, Kowloon. This is an interactive environment study with two lighting conditions, seven camera stations and a free camera. Use WASD and drag, or use the touch joystick. Keys 6 and 7 show two facing windows. The offline build also exports a GLB. There are no missions or accessible rooms yet.
+[Walk through Mei On Street](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in Tai Kok Tsui, Kowloon. This is an interactive environment study with two lighting conditions, eight camera stations and a free camera. Use WASD and drag, or use the touch joystick. Keys 6 and 7 show two facing windows. The offline build also exports a GLB. There are no missions or accessible rooms yet.
 
 ## License
 
