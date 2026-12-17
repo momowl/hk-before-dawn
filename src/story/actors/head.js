@@ -132,47 +132,44 @@ function features(g, kit) {
     )
     half(
       [
-        [0.051, 6.563],
-        [0.096, 6.585],
-        [0.126, 6.591],
-        [0.144, 6.578],
+        [0.036, 6.55],
+        [0.045, 6.581],
+        [0.066, 6.603],
+        [0.089, 6.593],
+        [0.106, 6.561],
       ],
-      [0.001, 0.013, 0.01, 0.001],
-      '54272b',
+      [0.001, 0.008, 0.011, 0.009, 0.001],
+      '482430',
+      0.004,
     )
     half(
       [
-        [0.149, 6.555],
-        [0.177, 6.595],
-        [0.16, 6.654],
+        [0.105, 6.546],
+        [0.122, 6.587],
+        [0.112, 6.629],
       ],
-      [0.001, 0.006, 0.001],
-      '8e4c41',
+      [0.001, 0.003, 0.001],
+      '944d40',
     )
   }
+  // Both the skin and the ink follow the same broken line. Keep a
+  // tapered outer third on each side and a short, quiet lower lip.
   stroke(
-    [
-      [-0.222, 6.275, 1.347],
-      [-0.156, 6.279, 1.387],
-      [-0.081, 6.281, 1.421],
-      [0, 6.28, 1.433],
-      [0.084, 6.292, 1.423],
-      [0.15, 6.301, 1.392],
-      [0.222, 6.303, 1.348],
-    ],
-    [0.001, 0.009, 0.01, 0.009, 0.01, 0.009, 0.001],
-    '512832',
-    0.78,
+    lipKnots.map(([x, dy]) => [x, mouthHeight + dy, lipDepth(x) + 0.01]),
+    [0.001, 0.009, 0.012, 0.013, 0.011, 0.012, 0.013, 0.012, 0.01, 0.001],
+    '351926',
+    0.72,
   )
   mark(
     [
-      [-0.09, 6.239],
-      [-0.024, 6.233],
-      [0.014, 6.235],
-      [0.068, 6.244],
+      [-0.065, 6.27],
+      [-0.026, 6.268],
+      [0.036, 6.269],
+      [0.064, 6.272],
     ],
-    [0.001, 0.007, 0.005, 0.001],
-    'f4ad88',
+    [0.001, 0.0065, 0.005, 0.001],
+    '894138',
+    0.004,
   )
   mark(
     [
@@ -186,64 +183,260 @@ function features(g, kit) {
   mesh.material.dispose()
   return eyes
 }
+// Keep the existing head topology down to the shirt. Taper the neck
+// gradually under the jaw and widen it where the clavicles meet the collar.
+function shapeNeck(p, x, y, z) {
+  const h = T.MathUtils.clamp((5.72 - y) * 2.96, 0, 1.47)
+  const angle = Math.atan2(x, z - 0.18),
+    sn = Math.sin(angle),
+    cs = Math.cos(angle)
+  // Up to the back of the ear the nape runs straight. On the front
+  // side it blends earlier, just beneath the jaw.
+  const limit = 6.358 - 0.426 * T.MathUtils.smoothstep(z, 0.22, 0.947)
+  const toBody = 1 - T.MathUtils.smoothstep(y, limit - 0.324, limit)
+  const base = T.MathUtils.smoothstep(h, 0.06, 1.12)
+  const throat = Math.max(0, cs) ** 4
+  const neckWidth = 0.42 + 0.052 * base
+  const neckDepth = 0.433 + 0.066 * base
+  const lowerZ =
+    0.007 +
+    0.091 * (y - 5.65) -
+    0.043 * base +
+    neckDepth * cs +
+    (0.022 + 0.424 * base) * throat -
+    0.358 * T.MathUtils.smoothstep(h, 0.913, 1.244)
+  // These collar dimensions are in body space. The upper mesh is in
+  // the head's coordinate system with its eye line at y = 7.
+  p.x = T.MathUtils.lerp(p.x, (sn * neckWidth) / skullScale.x, toBody)
+  p.y -= h * 0.704
+  p.z = T.MathUtils.lerp(p.z, (lowerZ + 0.146) / skullScale.z, toBody)
+}
+
+function neckRig(node, face, sample) {
+  const inverse = new T.Matrix4(),
+    pin = new T.Matrix4(),
+    start = new T.Matrix4().makeTranslation(0, 14.54, 0.08)
+  node.updateMatrix()
+  start.multiply(node.matrix)
+  const pos = face.geometry.attributes.position,
+    normal = face.geometry.attributes.normal
+  const base = sample.map(({ i, w }) => ({
+    i,
+    w,
+    p: new T.Vector3().fromBufferAttribute(pos, i),
+    n: new T.Vector3().fromBufferAttribute(normal, i),
+  }))
+  const v = new T.Vector3(),
+    m = new T.Matrix3()
+  return (spine) => {
+    node.parent.updateMatrix()
+    inverse.multiplyMatrices(node.parent.matrix, node.matrix).invert()
+    pin.copy(inverse).multiply(spine).multiply(start)
+    m.getNormalMatrix(pin)
+    for (const { i, w, p, n } of base) {
+      v.copy(p)
+        .applyMatrix4(pin)
+        .lerp(p, 1 - w)
+        .toArray(pos.array, 3 * i)
+      v.copy(n)
+        .applyMatrix3(m)
+        .lerp(n, 1 - w)
+        .normalize()
+        .toArray(normal.array, 3 * i)
+    }
+    pos.needsUpdate = normal.needsUpdate = true
+  }
+}
+
+// Portrait landmarks in the common decimetre space. The hairline sits
+// behind the fringe. A small asymmetry remains in the brows and mouth.
+const skullScale = new T.Vector3(1.048, 0.952, 0.983)
+const eyeWidth = 0.292
+const mouthHeight = 6.347
+
+// Landmarks taken along the eye line of the second portrait. The left
+// corner sits lower and the right peak is a little higher. Coordinates
+// are in the mesh's bind space, before the head tilt.
+const lipKnots = [
+  [-0.213, -0.038],
+  [-0.155, -0.019],
+  [-0.095, 0.004],
+  [-0.061, 0.02],
+  [-0.03, 0.011],
+  [0, -0.002],
+  [0.059, 0.026],
+  [0.095, 0.022],
+  [0.16, 0.01],
+  [0.213, -0.008],
+]
+const lipDepth = (x) => 1.464 - 1.752 * x * x
+
+function lipLine(x) {
+  for (let i = 1; i < lipKnots.length; i++) {
+    const [end, h] = lipKnots[i]
+    if (x <= end) {
+      const [start, low] = lipKnots[i - 1]
+      return T.MathUtils.lerp(low, h, Math.max(0, (x - start) / (end - start)))
+    }
+  }
+  return lipKnots.at(-1)[1]
+}
+export function mouthLift(x, y, z) {
+  const influence =
+    (1 - T.MathUtils.smoothstep(Math.abs(y - 6.286), 0.081, 0.238)) *
+    (1 - T.MathUtils.smoothstep(Math.abs(x), 0.212, 0.392)) *
+    T.MathUtils.smoothstep(z, 1.06, 1.32)
+  const contour = 1 - T.MathUtils.smoothstep(Math.abs(y - 6.289), 0.03, 0.125)
+  return (mouthHeight - 6.282 + (lipLine(x) - 0.038 * x) * contour) * influence
+}
+
+// Narrow the alae independently of the bridge. Preserve the eye sockets,
+// temples and nasal root. In profile the tip has a crisp lower plane.
+function noseWidth(x, y, z) {
+  const wing =
+    T.MathUtils.smoothstep(z, 1.238, 1.409) *
+    (1 - T.MathUtils.smoothstep(Math.abs(x), 0.151, 0.326)) *
+    (1 - T.MathUtils.smoothstep(Math.abs(y - 6.62), 0.074, 0.266))
+  return 1 - 0.312 * wing
+}
+function jawWidth(x, y, z) {
+  const mask = T.MathUtils.smoothstep(Math.abs(x), 0.04, 0.241) * T.MathUtils.smoothstep(z, 0.32, 0.829)
+  const taper =
+    0.087 * (1 - T.MathUtils.smoothstep(y, 6.323, 6.88)) +
+    0.102 * (1 - T.MathUtils.smoothstep(y, 5.952, 6.336)) +
+    0.093 * (1 - T.MathUtils.smoothstep(y, 5.873, 6.095))
+  return 1 - mask * taper
+}
+
+// Relax the mandibular border after fitting the neck. Filter through
+// shared triangle edges so the profile stays smooth in a three-quarter
+// view as well. Keep the chin tip, mouth, nose, ears and sockets fixed.
+function smoothJaw(geometry) {
+  const { position } = geometry.attributes,
+    index = geometry.index.array
+  const band = new Map()
+  const { smoothstep } = T.MathUtils
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i)),
+      y = position.getY(i),
+      z = position.getZ(i)
+    const weight =
+      smoothstep(y, 5.64, 5.89) *
+      (1 - smoothstep(y, 6.49, 6.834)) *
+      smoothstep(z, 0.18, 0.49) *
+      (1 - smoothstep(x, 0.643, 0.727)) *
+      smoothstep(x, 0.034, 0.144 + 0.257 * smoothstep(y, 5.988, 6.204))
+    if (weight > 0) band.set(i, { weight, neighbours: [], next: new T.Vector3() })
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i],
+      b = index[i + 1],
+      c = index[i + 2]
+    band.get(a)?.neighbours.push(b, c)
+    band.get(b)?.neighbours.push(c, a)
+    band.get(c)?.neighbours.push(a, b)
+  }
+  const v = new T.Vector3()
+  for (let j = 0; j < 10; j++) {
+    for (const [i, { weight, neighbours, next }] of band) {
+      next.set(0, 0, 0)
+      for (const n of neighbours) next.add(v.fromBufferAttribute(position, n))
+      next
+        .multiplyScalar(1 / neighbours.length)
+        .lerp(v.fromBufferAttribute(position, i), 1 - 0.57 * weight)
+    }
+    for (const [i, { next }] of band) next.toArray(position.array, i * 3)
+  }
+}
+
 export function head(data, parent, material) {
   const joint = new T.Group(),
     node = new T.Group()
   parent.add(joint)
   joint.position.set(0, 14.54, 0.08)
   joint.add(node)
-  node.scale.set(0.917, 1.072, 1.018)
-  node.position.set(0, -6.104, -0.22)
+  node.scale.copy(skullScale)
+  node.position.set(0, 1.324 - 7 * skullScale.y, -0.146)
   const kit = paint(node, material)
   const g = data.mesh()
   const colour = Float32Array.from(data.info, (n) => n / 255)
   const pos = g.attributes.position
+  const sample = [],
+    v = new T.Vector3()
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       y = pos.getY(i),
       z = pos.getZ(i)
-    // Keep the bottom of the neck inside the collar as the head turns.
-    const neck = 1 - T.MathUtils.smoothstep(y, 5.45, 5.94)
-    const front = T.MathUtils.smoothstep(z, 1.16, 1.383)
-    const bridge = 0.119 * Math.exp(-((x / 0.103) ** 2) - ((y - 6.841) / 0.259) ** 2) * front
-    const jaw =
-      0.192 * Math.exp(-(((y - 6.09) / 0.204) ** 2)) * T.MathUtils.smoothstep(Math.abs(x), 0.071, 0.445)
-    const lip = front * (1 - T.MathUtils.smoothstep(Math.abs(y - 6.29 - 0.062 * x), 0.008, 0.046))
-    const zLip = z + Math.max(0, 1.425 - 1.673 * x * x - z) * lip
-    pos.setXYZ(
-      i,
-      x * (1 - 0.39 * neck - jaw),
-      y + 0.013 * front * Math.exp(-((x / 0.126) ** 2) - ((y - 5.938) / 0.071) ** 2),
-      zLip * (1 - 0.265 * neck) + neck * 0.052 + bridge,
+    const front = T.MathUtils.smoothstep(z, 0.69, 1.18)
+    const bridge =
+      (0.084 + 0.032 * T.MathUtils.smoothstep(y, 6.7, 6.99)) *
+      Math.exp(-((x / 0.106) ** 2) - ((y - 6.868) / 0.257) ** 2) *
+      front
+    // Soften the old smile crease first. Match the new seam even
+    // where the corner crosses a fold in the original mesh.
+    const lip =
+      T.MathUtils.smoothstep(z, 1.16, 1.336) *
+      (1 - T.MathUtils.smoothstep(Math.abs(x), 0.209, 0.291)) *
+      (1 - T.MathUtils.smoothstep(Math.abs(y - 6.282 - 0.038 * x), 0.02, 0.065))
+    const zLip = T.MathUtils.lerp(z, lipDepth(x), lip)
+    const chin = front * Math.exp(-((x / 0.24) ** 2) - ((y - 5.886) / 0.123) ** 2)
+    const cheek = front * Math.exp(-(((Math.abs(x) - 0.431) / 0.17) ** 2) - ((y - 6.39) / 0.268) ** 2)
+    const tip = front * Math.exp(-((x / 0.102) ** 2) - ((y - 6.589) / 0.074) ** 2)
+    v.set(
+      x * jawWidth(x, y, z) * noseWidth(x, y, z),
+      y + 0.019 * chin + mouthLift(x, y, z),
+      zLip + bridge + 0.041 * tip - 0.032 * chin - 0.042 * cheek,
     )
-    const cut = 7.526 - 0.11 * Math.cos(12 * x + 0.84) - 0.061 * Math.sin(17 * x)
+    if (y < 6.36 && z < 1.16) shapeNeck(v, x, y, z)
+    v.toArray(pos.array, 3 * i)
+    const w =
+      (1 - T.MathUtils.smoothstep(y, 5.78, 6.335)) * (1 - T.MathUtils.smoothstep(z, 0.792, 1.078))
+    if (w > 0) sample.push({ i, w })
+    const cut = 7.615 - 0.106 * Math.cos(12 * x + 0.84) - 0.047 * Math.sin(17 * x)
     const fringe = T.MathUtils.smoothstep(y - cut, -0.046, 0.076) * T.MathUtils.smoothstep(z, 0.84, 1.21)
-    const shade = Math.max(fringe, 1 - T.MathUtils.smoothstep(y, 5.82, 6.38))
-    colour[3 * i] *= 0.965 - 0.302 * shade
-    colour[3 * i + 1] *= 0.984 - 0.39 * shade
-    colour[3 * i + 2] *= 1 - 0.226 * shade
+    const underside =
+      (1 - T.MathUtils.smoothstep(y, 5.82, 6.23)) * (1 - T.MathUtils.smoothstep(z, 0.84, 1.28))
+    const shade = Math.max(fringe, underside * (0.64 + 0.24 * T.MathUtils.smoothstep(z, 0.287, 0.61)))
+    colour[3 * i] *= 0.965 - 0.194 * shade
+    colour[3 * i + 1] *= 0.984 - 0.241 * shade
+    colour[3 * i + 2] *= 1 - 0.152 * shade
   }
+  smoothJaw(g)
   g.computeVertexNormals()
   g.setAttribute('dye', new T.BufferAttribute(colour, 3))
   kit.add(g)
   const eyes = features(g, kit)
   const endOfSkin = kit.count()
   curls(kit)
+  const endOfHair = kit.count()
   spectacles(node, kit)
   const face = kit.finish()
-  // Widen the eyes along the cheek and flatten the eyelids in the side
-  // profile. The sockets, eyeballs, brows and accent lines all travel together.
+  // Eye corners at 0.146 and 0.438 set the five equal spans.
   const coords = face.geometry.attributes.position
   for (let i = 0; i < coords.count; i++) {
     const x = coords.getX(i),
       y = coords.getY(i),
       z = coords.getZ(i)
+    if (i >= endOfSkin) {
+      if (i < endOfHair) {
+        const side =
+          T.MathUtils.smoothstep(Math.abs(x), 0.395, 0.79) * T.MathUtils.smoothstep(y, 6.75, 7.34)
+        const expand = side * (1 - T.MathUtils.smoothstep(y, 7.89, 8.42))
+        coords.setXYZ(
+          i,
+          x + Math.sign(x) * 0.086 * expand,
+          y + 0.059 * T.MathUtils.smoothstep(z, 0.98, 1.432),
+          z,
+        )
+      }
+      continue
+    }
     const eye =
       (1 - T.MathUtils.smoothstep(Math.abs(y - 7.016), 0.064, 0.158)) *
       (1 - T.MathUtils.smoothstep(Math.abs(Math.abs(x) - 0.303), 0.139, 0.25)) *
-      T.MathUtils.smoothstep(z, 1.06, 1.19) *
-      (1 - T.MathUtils.smoothstep(z, 1.379, 1.415))
-    coords.setXYZ(i, x + (x - 0.295 * Math.sign(x)) * 0.112 * eye, y - (y - 7.016) * 0.184 * eye, z)
+      T.MathUtils.smoothstep(z, 1.06, 1.19)
+    const newY = y - (y - 7.016) * 0.065 * eye
+    coords.setXYZ(i, x + (x - 0.295 * Math.sign(x)) * (eyeWidth / 0.299 - 1) * eye, newY, z)
   }
   face.geometry.computeVertexNormals()
   // Keep the glass, frame and eyebrows out of the eyelid blend.
@@ -282,5 +475,5 @@ export function head(data, parent, material) {
     }
     coords.needsUpdate = true
   }
-  return { joint, look }
+  return { joint, look, anchor: neckRig(node, face, sample) }
 }

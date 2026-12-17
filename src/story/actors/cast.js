@@ -42,13 +42,13 @@ export function cast({ face, palm, ching }, { camera, dawn }, twin, reduced) {
     }
     guest.visible = i !== study
     female(i === study, oppositeAngle + angle, time)
-    if (i !== study) male((i === full ? 0 : oppositeAngle) + angle, time)
+    if (i !== study) male((i === full ? 0 : oppositeAngle) + angle, time, i === portrait)
   }
   return {
-    reset(i) {
+    reset(i, yaw = 0) {
       artist.hide()
       palms = false
-      turn = angle = 0
+      turn = angle = yaw
       wake = -1
       show(i)
     },
@@ -60,6 +60,9 @@ export function cast({ face, palm, ching }, { camera, dawn }, twin, reduced) {
     },
     get palms() {
       return palms
+    },
+    get yaw() {
+      return turn
     },
     spin(delta, immediate = false) {
       turn += delta

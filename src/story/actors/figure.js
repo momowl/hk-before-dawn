@@ -45,17 +45,7 @@ function shirt({ rings, stroke, oval, block, add }) {
   block([0, 8.991, 0.985], [0.468, 0.313, 0.093], amber)
   block([0, 8.991, 1.038], [0.386, 0.223, 0.039], '332732')
   block([0.109, 8.992, 1.064], [0.217, 0.042, 0.029], amber)
-  // Neck and the open shirt collar are separate from the moving jaw.
-  rings(
-    [
-      [13.443, 0.252, 0.426, 0, 0.47],
-      [13.773, 0.49, 0.536, 0, 0.227],
-      [14.036, 0.583, 0.581, 0, 0.113],
-      [14.411, 0.426, 0.485, 0, 0.041],
-      [14.666, 0.339, 0.347, 0, 0.024],
-    ],
-    '9c5952',
-  )
+  // The neck and visible skin inside the shirt belong to the head mesh.
   const collarBand = rings(
     [
       [13.762, 0.771, 0.657],
@@ -100,15 +90,6 @@ function shirt({ rings, stroke, oval, block, add }) {
   for (const s of [-1, 1]) {
     const side = (path) => path.map(([x, y, z]) => [s * x, y, z])
     const line = (path, ...args) => stroke(side(path), ...args)
-    panel(
-      side([
-        [0, 14.451, 0.591],
-        [0.31, 14.378, 0.667],
-        [0.024, 13.274, 1.045],
-        [0, 13.274, 1.046],
-      ]),
-      'a66054',
-    )
     const collar = side([
       [0.314, 14.456, 0.764],
       [0.742, 14.466, 0.364],
@@ -143,15 +124,6 @@ function shirt({ rings, stroke, oval, block, add }) {
       ],
       0.013,
       lit,
-    )
-    line(
-      [
-        [0.126, 14.231, 0.732],
-        [0.067, 13.774, 0.941],
-        [0.045, 13.535, 0.975],
-      ],
-      [0.001, 0.016, 0.002],
-      '843e42',
     )
     line(
       [
@@ -233,9 +205,9 @@ function shirt({ rings, stroke, oval, block, add }) {
     panel(
       side([
         [0.936, 8.444, 1.041],
-        [1.463, 8.926, 1.013],
-        [1.565, 8.028, 0.677],
-        [0.893, 7.771, 0.775],
+        [1.488, 8.926, 1.035],
+        [1.479, 8.028, 0.429],
+        [0.893, 7.771, 0.683],
       ]),
       '27293f',
     )
@@ -248,8 +220,26 @@ function shirt({ rings, stroke, oval, block, add }) {
       0.045,
       ink,
     )
+    panel(
+      side([
+        [1.488, 8.926, 1.035],
+        [1.576, 8.962, 0.305],
+        [1.533, 8.233, 0.19],
+        [1.479, 8.028, 0.429],
+      ]),
+      '23273d',
+    )
+    line(
+      [
+        [1.48, 8.921, 1.027],
+        [1.551, 8.958, 0.71],
+        [1.576, 8.962, 0.305],
+      ],
+      0.034,
+      ink,
+    )
     // Rolled sleeves, tucked hands, asymmetric elbows.
-    const elbow = s > 0 ? -0.185 : 0.071
+    const elbow = s > 0 ? -0.617 : -0.526
     const row = (rows, c, wrinkle = 0.024) =>
       rings(
         rows.map(([y, w, d, x, z]) => [y, w, d, x * s, z]),
@@ -258,26 +248,27 @@ function shirt({ rings, stroke, oval, block, add }) {
       )
     row(
       [
-        [8.265, 0.219, 0.149, 1.07, 0.537],
-        [8.667, 0.29, 0.264, 1.284, 0.694],
+        [8.265, 0.189, 0.146, 1.036, 0.41],
+        [8.667, 0.279, 0.228, 1.22, 0.596],
         [8.95, 0.321, 0.327, 1.428, 0.723],
-        [9.533, 0.373, 0.391, 1.723, 0.573],
-        [10.177, 0.438, 0.426, 1.959, 0.277],
-        [10.721, 0.464, 0.479, 2.029, elbow],
-        [11.324, 0.409, 0.423, 1.976, elbow],
+        [9.533, 0.373, 0.391, 1.723, 0.511],
+        [10.177, 0.438, 0.426, 1.915, 0.025],
+        [10.64, 0.448, 0.507, 1.998, elbow + 0.193],
+        [10.959, 0.474, 0.51, 2.016, elbow],
+        [11.453, 0.408, 0.39, 1.976, elbow],
       ],
       'cd8669',
       0.004,
     )
     row(
       [
-        [10.629, 0.531, 0.521, 2.061, elbow],
-        [10.95, 0.569, 0.596, 2.04, elbow],
-        [11.13, 0.485, 0.572, 2.022, elbow],
+        [10.899, 0.531, 0.521, 2.061, elbow],
+        [11.134, 0.569, 0.596, 2.04, elbow],
+        [11.232, 0.485, 0.572, 2.022, elbow],
         [11.357, 0.59, 0.604, 2.064, elbow],
         [11.516, 0.521, 0.565, 2.052, elbow],
-        [11.84, 0.565, 0.637, 2.001, elbow * 0.81],
-        [12.5, 0.544, 0.683, 1.918, 0],
+        [11.84, 0.578, 0.672, 2.001, elbow * 0.744],
+        [12.5, 0.587, 0.718, 1.918, -0.181],
         [13.157, 0.527, 0.618, 1.837, 0],
         [13.511, 0.404, 0.492, 1.738, 0],
         [13.718, 0.16, 0.192, 1.493, 0],
@@ -288,17 +279,17 @@ function shirt({ rings, stroke, oval, block, add }) {
     )
     row(
       [
-        [10.56, 0.448, 0.468, 2.056, elbow],
-        [10.589, 0.592, 0.612, 2.062, elbow],
-        [10.893, 0.624, 0.635, 2.034, elbow],
-        [10.937, 0.589, 0.579, 2.042, elbow],
+        [10.829, 0.448, 0.468, 2.056, elbow],
+        [10.862, 0.592, 0.612, 2.062, elbow],
+        [11.181, 0.624, 0.635, 2.034, elbow],
+        [11.218, 0.589, 0.579, 2.042, elbow],
       ],
       lit,
     )
     row(
       [
-        [10.886, 0.627, 0.651, 2.038, elbow],
-        [10.967, 0.604, 0.63, 2.039, elbow],
+        [11.159, 0.627, 0.651, 2.038, elbow],
+        [11.221, 0.604, 0.63, 2.039, elbow],
       ],
       fold,
     )
@@ -439,9 +430,10 @@ function shirt({ rings, stroke, oval, block, add }) {
 function trousers({ rings, oval, stroke, block }) {
   rings(
     [
-      [7.706, 0.21, 0.55],
-      [7.914, 1.243, 0.777],
-      [8.522, 1.411, 0.899],
+      [7.466, 0.425, 0.665, 0, -0.09],
+      [7.783, 1.285, 0.921, 0, -0.111],
+      [8.114, 1.472, 1.069, 0, -0.117],
+      [8.522, 1.454, 0.991, 0, -0.073],
       [9.043, 1.39, 0.864],
     ],
     '27293f',
@@ -460,29 +452,33 @@ function trousers({ rings, oval, stroke, block }) {
         [1.322, 0.532, 0.552, 1.039, a],
         [1.479, 0.497, 0.53, 1.06, a],
         [1.657, 0.568, 0.607, 1.02, a],
-        [3.595, 0.545, 0.569, 0.945, a + 0.112],
-        [4.187, 0.625, 0.628, 0.921, a + 0.185],
-        [4.396, 0.537, 0.612, 0.934, a + 0.202],
-        [4.691, 0.647, 0.647, 0.916, a + 0.2],
-        [6.248, 0.715, 0.731, 0.798, a * 0.71],
-        [7.913, 0.786, 0.828, 0.686, 0],
+        [2.206, 0.56, 0.602, 1.005, a - 0.039],
+        [3.157, 0.614, 0.714, 0.969, a - 0.035],
+        [3.702, 0.571, 0.615, 0.944, a + 0.085],
+        [4.173, 0.578, 0.615, 0.921, a + 0.185],
+        [4.394, 0.546, 0.593, 0.934, a + 0.202],
+        [4.673, 0.616, 0.634, 0.916, a + 0.179],
+        [5.76, 0.663, 0.779, 0.842, a * 0.78 + 0.124],
+        [6.736, 0.732, 0.864, 0.795, a * 0.46 + 0.052],
+        [7.451, 0.787, 0.967, 0.749, a * 0.15 - 0.086],
+        [7.946, 0.796, 1.035, 0.699, -0.116],
         [8.981, 0.729, 0.892, 0.687, 0],
       ],
       '27293f',
     )
     row(
       [
-        [0.002, 0.513, 0.887, 1.081, a + 0.31],
-        [0.179, 0.537, 0.935, 1.082, a + 0.343],
-        [0.301, 0.532, 0.919, 1.081, a + 0.315],
+        [0.002, 0.513, 1.063, 1.081, a + 0.433],
+        [0.179, 0.537, 1.108, 1.082, a + 0.461],
+        [0.301, 0.532, 1.099, 1.081, a + 0.45],
       ],
       '887169',
     )
     row(
       [
-        [0.25, 0.528, 0.904, 1.081, a + 0.34],
-        [0.476, 0.531, 0.924, 1.081, a + 0.327],
-        [0.616, 0.501, 0.756, 1.06, a + 0.215],
+        [0.25, 0.528, 1.098, 1.081, a + 0.456],
+        [0.476, 0.531, 1.031, 1.081, a + 0.41],
+        [0.616, 0.501, 0.808, 1.06, a + 0.256],
         [0.89, 0.456, 0.565, 1.051, a],
         [1.311, 0.47, 0.53, 1.037, a],
       ],
@@ -517,7 +513,7 @@ function trousers({ rings, oval, stroke, block }) {
       [0.014, 0.071, 0.004],
       ink,
     )
-    oval([s * 1.063, 0.005, a + 0.359], [0.711, 0.008, 1.131], ink)
+    oval([s * 1.063, 0.005, a + 0.359], [0.706, 0.008, 1.261], ink)
   }
 }
 export function figure(data, parent, material) {
@@ -532,11 +528,40 @@ export function figure(data, parent, material) {
   const legsMesh = legs.finish()
   const jacket = paint(chest, material)
   shirt(jacket)
-  const pose = stance(legsMesh, jacket.finish(), head(data, chest, material))
+  const torso = jacket.finish()
+  // A shallow lumbar hollow under the shoulder blades. Reshape the
+  // entire cross-section, including seams, so the strokes remain attached.
+  const surface = torso.geometry.attributes.position
+  for (let i = 0; i < surface.count; i++) {
+    const y = surface.getY(i),
+      z = surface.getZ(i),
+      x = surface.getX(i)
+    const back =
+      T.MathUtils.smoothstep(-z, 0.018, 0.87) * (1 - T.MathUtils.smoothstep(Math.abs(x), 1.15, 1.814))
+    const chest =
+      T.MathUtils.smoothstep(z, 0.014, 0.815) * (1 - T.MathUtils.smoothstep(Math.abs(x), 1.29, 1.724))
+    const curve =
+      0.132 * Math.exp(-(((y - 10.22) / 0.697) ** 2)) - 0.216 * Math.exp(-(((y - 12.836) / 1.066) ** 2))
+    const front =
+      0.132 * Math.exp(-(((y - 12.19) / 1.075) ** 2)) + 0.038 * Math.exp(-(((y - 10.27) / 0.73) ** 2))
+    surface.setZ(i, z + back * curve + chest * front)
+  }
+  const skull = head(data, chest, material)
+  const pose = stance(legsMesh, torso, skull)
   let lastTime
-  return (angle, time) => {
+  const offset = new T.Vector3()
+  return (angle, time, close) => {
     actor.rotation.y = angle
     if (lastTime !== time) pose(time)
     lastTime = time
+    // The portrait turntable rotates around the head. Window and full
+    // body views keep the feet fixed in their physical room coordinates.
+    actor.position.set(0.36, 0, 0.76)
+    if (close) {
+      offset.set(0, 1.32, 0).applyQuaternion(skull.joint.quaternion).add(skull.joint.position)
+      offset.y = 0
+      offset.z -= 0.08
+      actor.position.addScaledVector(offset.applyQuaternion(actor.quaternion), -0.104)
+    }
   }
 }

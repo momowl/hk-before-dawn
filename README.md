@@ -8,9 +8,9 @@
 
 ## 窗边的两个人
 
-[看男主站姿](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [看正脸](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [看阿晴](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [翻看双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
+[看男主站姿](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [看侧面站姿](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure&side=1) · [看正脸](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [看阿晴](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [翻看双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
 
-人物机位左右拖动可旋转模型。「全身」可以观察换腿、探身和回望。「雙手」用 E 或点按钮翻掌。[制作参考、网格来源与动作说明](docs/characters.md)。
+人物机位左右拖动可旋转模型，也可以点「轉 90°」。男主近景和全身切换时保留当前角度。「全身」可以观察换腿、探身和回望。「雙手」用 E 或点按钮翻掌。[制作参考、网格来源与动作说明](docs/characters.md)。
 
 | 在香港从事金融工作的男主 | 来港一年的涂鸦艺术家阿晴 |
 | --- | --- |

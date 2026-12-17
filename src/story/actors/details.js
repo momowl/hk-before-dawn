@@ -13,9 +13,9 @@ export function curls({ surface, stroke, oval }) {
       const a = tau * u,
         b = Math.cos(a),
         s = Math.sin(a)
-      const f = 0.004 + (1.482 - 0.485 * b + 0.38 * Math.max(0, -b) + 0.043 * Math.sin(a * 7)) * (1 - v)
+      const f = 0.004 + (1.482 - 0.586 * b + 0.38 * Math.max(0, -b) + 0.043 * Math.sin(a * 7)) * (1 - v)
       const d = Math.sin(f) * (1 + 0.024 * Math.sin(a * 13 + f * 6))
-      return [0.818 * s * d - 0.051 * Math.cos(f), 7.041 + 1.296 * Math.cos(f), 0.413 + 1.158 * b * d]
+      return [0.851 * s * d - 0.051 * Math.cos(f), 7.041 + 1.322 * Math.cos(f), 0.413 + 1.185 * b * d]
     },
     root,
   )
@@ -26,8 +26,8 @@ export function curls({ surface, stroke, oval }) {
       phase = i * 1.83
     const shift = 0.102 * Math.cos(phase)
     oval(
-      [0.66 * s, 7.67 + shift, 0.41 + 0.926 * c],
-      [0.204, 0.307, 0.233],
+      [0.703 * s, 7.67 + shift, 0.41 + 0.926 * c],
+      [0.231, 0.346, 0.257],
       i % 3 ? '211b26' : brown,
       [0.43 * c, 0.1, 0.4 * s],
       14,
@@ -38,8 +38,8 @@ export function curls({ surface, stroke, oval }) {
         theta = a + 0.142 * Math.sin(t * 8 + phase),
         k = 0.52 + 0.494 * Math.sin(2.21 * t)
       path.push([
-        0.831 * Math.sin(theta) * k,
-        8.263 - 1.473 * t + 0.371 * c * t + shift,
+        0.877 * Math.sin(theta) * k,
+        8.186 - 1.396 * t + 0.371 * c * t + shift,
         0.408 + 1.164 * Math.cos(theta) * k,
       ])
     }
@@ -52,6 +52,63 @@ export function curls({ surface, stroke, oval }) {
         0.72,
         [s, 0, c],
       )
+  }
+  // Keep the crown continuous under the swept locks and from the side.
+  oval([-0.04, 7.989, 0.529], [0.614, 0.356, 0.805], root, [0.035, -0.16, -0.058], 32)
+  oval([-0.085, 7.828, 1.196], [0.504, 0.282, 0.232], '221b28', [0, 0, 0.023], 26)
+  // Short, broad curls break the outline at the temple, without covering
+  // the ears or the arms of the glasses.
+  for (const side of [-1, 1]) {
+    const lock = (points, width, tone) =>
+      stroke(
+        points.map(([x, y, z]) => [x * side, y, z]),
+        width,
+        tone,
+        0.69,
+        [0.74 * side, 0, 0.68],
+      )
+    lock(
+      [
+        [0.509, 7.931, 1.032],
+        [0.782, 7.812, 0.937],
+        [0.837, 7.598, 0.82],
+        [0.747, 7.312, 0.799],
+        [0.841, 7.146, 0.577],
+      ],
+      [0.053, 0.133, 0.135, 0.087, 0.006],
+      brown,
+    )
+    lock(
+      [
+        [0.657, 7.948, 0.644],
+        [0.84, 7.812, 0.592],
+        [0.871, 7.613, 0.477],
+        [0.785, 7.348, 0.528],
+        [0.828, 7.137, 0.496],
+      ],
+      [0.054, 0.106, 0.101, 0.091, 0.002],
+      root,
+    )
+    lock(
+      [
+        [0.513, 7.948, 1.096],
+        [0.794, 7.865, 1.017],
+        [0.902, 7.626, 0.88],
+        [0.821, 7.36, 0.834],
+      ],
+      [0.001, 0.015, 0.011, 0.002],
+      '614047',
+    )
+    lock(
+      [
+        [0.665, 7.599, 1.023],
+        [0.797, 7.493, 0.943],
+        [0.81, 7.302, 0.862],
+        [0.719, 7.08, 0.843],
+      ],
+      [0.032, 0.044, 0.028, 0.001],
+      root,
+    )
   }
   // No two waves are mirrored. Several end below the hairline.
   const waves = [
@@ -181,6 +238,23 @@ export function curls({ surface, stroke, oval }) {
     brown,
     0.82,
   )
+  for (const s of [-1, 1]) {
+    const contour = [
+      [0.38 * s, 8.119, 0.893],
+      [0.686 * s, 7.978, 0.686],
+      [0.846 * s, 7.72, 0.223],
+      [0.863 * s, 7.385, -0.006],
+      [0.801 * s, 7.108, 0.053],
+    ]
+    stroke(contour, [0.057, 0.086, 0.109, 0.088, 0.001], s === 1 ? '352634' : '281f2c', 0.7, [s, 0, 0])
+    stroke(
+      contour.map(([x, y, z]) => [x + 0.053 * s, y + 0.04, z]),
+      [0.004, 0.012, 0.014, 0.004, 0.001],
+      '64404a',
+      0.65,
+      [s, 0, 0],
+    )
+  }
   const wisps = [
     [
       [-0.477, 7.86, 1.282],

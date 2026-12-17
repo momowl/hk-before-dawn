@@ -206,7 +206,7 @@ export async function chapter(engine, street) {
   function turn() {
     if (state.busy) return
     if (portraitMode()) {
-      actors.spin(Math.PI)
+      actors.spin(Math.PI / 2)
       changed = true
       return
     }
@@ -263,6 +263,7 @@ export async function chapter(engine, street) {
     alternate.hidden = true
     closeButton.hidden = true
     selected = null
+    $('#turn').textContent = portraitMode() ? '轉 90°' : '轉身'
     if (z === 'hands') {
       place.textContent = shots[index][4]
       instruction(actors.palms ? '翻看手背' : '翻看掌心', () => {
@@ -279,7 +280,7 @@ export async function chapter(engine, street) {
         secondary('看窗邊人', () => view(portrait))
       } else {
         instruction(index === portrait ? '看全身' : '看近景', () =>
-          view(index === portrait ? full : portrait),
+          view(index === portrait ? full : portrait, actors.yaw),
         )
         secondary('回到窗邊', () => view(6))
       }
@@ -339,7 +340,7 @@ export async function chapter(engine, street) {
     $('#angles').append(b)
     return b
   })
-  function view(i) {
+  function view(i, yaw = 0) {
     if (state.busy) return
     index = i
     other = i === 7
@@ -348,7 +349,7 @@ export async function chapter(engine, street) {
     placeEye(i === corridorIndex && camera.aspect < 0.88 ? [3.17, 1.49, hall.axis] : eye)
     look(target)
     frame(camera.aspect < 0.88 ? tall : wide)
-    actors.reset(i)
+    actors.reset(i, portraitMode() ? yaw : 0)
     buttons.forEach((b, n) => b.classList.toggle('active', i === n))
     buttons[i].scrollIntoView({ block: 'nearest', inline: 'nearest' })
     $('#clock').textContent = i === streetIndex ? '06:19' : '06:17'
@@ -814,6 +815,7 @@ export async function chapter(engine, street) {
         'artist',
       ].indexOf(preset),
     ),
+    new URLSearchParams(window.location.search).get('side') === '1' ? Math.PI / 2 : 0,
   )
   if (
     preset === 'wake' &&

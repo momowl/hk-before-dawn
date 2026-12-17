@@ -1,20 +1,26 @@
 # 窗边的两个人
 
-[男主全身](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [男主近景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [阿晴造型习作](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [阿晴的双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
+[男主全身](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [侧面站姿](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure&side=1) · [男主近景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [侧脸](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man&side=1) · [阿晴造型习作](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [阿晴的双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
 
-人物比例和发型以项目作者的双人线稿为依据。原稿没有随代码发布。材质和发色是这一版的设计选择。所有截图都取自在浏览器中实时绘制的模型。
+人物比例和发型以项目作者的双人线稿为依据。男主的下颌、鼻翼和唇线按第二张单人素描调整。原稿没有随代码发布。材质和发色是这一版的设计选择。所有截图都取自在浏览器中实时绘制的模型。
 
-| 正面 | 侧面 |
-| --- | --- |
-| ![额发向左翻卷，露出眉毛](man.jpg) | ![镜腿、鼻梁和下颌](profile.jpg) |
+| 画稿里的倾角 | 正面 | 侧面 |
+| --- | --- | --- |
+| ![额发向左翻卷，露出眉毛](man.jpg) | ![窄鼻翼、双唇峰和收窄的下颌](straight.jpg) | ![镜腿、鼻梁和下颌](profile.jpg) |
+
+[头部建模](../src/story/actors/head.js)以两眼连线为基准。上唇有两个略不等高的峰，画面左边的嘴角略低。唇面的起伏和墨线共用一组控制点。建模时沿相邻三角形平滑两颊到下颌的过渡，避开眉眼、鼻翼、嘴唇和下巴中心。后颈与脸使用同一张网格，转头时颈根跟着衣领走。
 
 ## 06:17 的站姿
 
 男主在香港长大，在金融业工作。领带已经松开，衬衫袖子卷上去，手还插在裤袋里。两只脚错开，一条腿承重时另一边膝盖松下来。他先瞥向一边，转头，再把肩膀跟过去。望向窗下时，上身前倾，停一下才回头。
 
-![一脚靠前，放松一侧膝盖](stance.jpg)
+| 正面 | 侧面 |
+| --- | --- |
+| ![一脚靠前，放松一侧膝盖](stance.jpg) | ![肩、髋和脚踝的相对位置](standing-side.jpg) |
 
-[动作代码](../src/story/actors/idle.js)让换重心、呼吸和眨眼各自计时。躯干以腰为支点，裤腰、膝盖和脚踝用不同权重变形，鞋底固定。按系统的减少动态效果偏好保留静态姿势。视线变化按时间编排，目前没有跟踪玩家的逻辑。
+点「轉 90°」或左右拖动。男主近景和全身切换时会保留视角。
+
+[动作代码](../src/story/actors/idle.js)让换重心、呼吸和眨眼各自计时。鞋底保持原位。换重心时，先根据两侧髋关节到脚踝的距离确定骨盆高度，再用固定的大腿、小腿长度求膝盖的位置。按系统的减少动态效果偏好保留静态姿势。视线变化按时间编排，目前没有跟踪玩家的逻辑。
 
 | 阿晴 | 第一人称 |
 | --- | --- |
@@ -24,6 +30,8 @@
 
 ## 制作参考
 
+- 用[素描教材的比例图](https://www.tup.com.cn/upload/books/yz/051836-01.pdf#page=12)检查三庭五眼，唇峰和下颌轮廓按作者的画稿保留不对称。
+- 参考[插袋站姿侧面照片](https://icons8.com/photos/photo/side-view-of-man-with-hands-in-pockets--5fa5e4648b65880001c3c778)和[俄克拉荷马大学健康科学中心的站姿讲义](https://www.ouhsc.edu/bserdac/dthompso/web/namics/posture.htm)，检查身体侧面的重心变化。
 - [《Skullgirls》动画师 Mariel Cartwright 的 GDC 分享](https://gdcvault.com/play/1020017/Animation-Bootcamp-Fluid-and-Powerful)讲关键姿势和动作时机。苏醒动作中，两手抬起的高度和速度稍有差别。
 - [《罪恶装备 Xrd》的角色渲染分享](https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf)讨论三维表面、法线与动画线条。这里眼线、发束、嘴角和镜框都用几何体构成。转到侧面时，鼻梁和镜腿能挡住后面的部分。
 - [《Lone Echo》的手部交互分享](https://gdcvault.com/play/1024446/It-s-All-in-the)提供手指动作分解的参考。本项目烘焙三种姿势，再按手指分别插值。目前没有抓握物品的碰撞求解。

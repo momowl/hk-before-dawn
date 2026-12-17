@@ -98,7 +98,7 @@ console.log('Hotel directory, locked rooms, guest corridor and stair thresholds 
 // Capture different beats of the same idle. The toe and heel positions are
 // invariant even when the actor shifts between the supporting legs.
 {
-  const { stance, beat } = await import('../src/story/actors/idle.js')
+  const { stance, beat, support } = await import('../src/story/actors/idle.js')
   const makeSample = () => {
     const geometry = new T.BufferGeometry()
     geometry.setAttribute(
@@ -136,6 +136,26 @@ console.log('Hotel directory, locked rooms, guest corridor and stair thresholds 
     range = Math.max(range, position.getX(5) - left)
   }
   assert(range > 1)
+  const base = support()
+  for (let i = 0; i < 480; i++) {
+    base.place(beat(i / 24))
+    for (const leg of base.legs) {
+      assert(Math.abs(leg.knee.distanceTo(leg.ankle) - 3.56) < 1e-6)
+      assert(Math.abs(leg.knee.distanceTo(leg.hip) - 3.86) < 1e-6)
+    }
+  }
+  for (const t of [0, 6, 9.4]) {
+    const b = beat(t)
+    base.place(b)
+    const [left, right] = base.legs.map((leg) => leg.ankle.distanceTo(leg.hip))
+    assert((right - left) * b.weight > 0.01)
+  }
+  // The two peaks, centre notch and uneven corners belong to the mesh.
+  const { mouthLift } = await import('../src/story/actors/head.js')
+  const lip = (x) => 6.282 + 0.038 * x + mouthLift(x, 6.282 + 0.038 * x, 1.43)
+  for (const x of [-0.061, 0.059]) assert(lip(x) > lip(0) + 0.015)
+  assert(lip(-0.213) < lip(0) && lip(0.213) < lip(0))
+  assert(lip(-0.213) < lip(0.213))
   assert(beat(2.66).glance > 0 && beat(2.66).turn === 0)
   assert(beat(3.06).turn > 0 && beat(3.06).follow === 0)
   assert(beat(1.65).blink > 0.98)
