@@ -292,6 +292,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
     samples: mobile ? 0 : 2,
   })
   rt.depthTexture = new T.DepthTexture(2, 2, T.UnsignedIntType)
+  scene.add(camera)
   const post = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
   const size = new T.Vector2()

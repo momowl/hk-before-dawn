@@ -48,7 +48,7 @@ try {
     await tap('#verb')
   }
   const angles = p.locator('#angles button')
-  assert.equal(await angles.count(), 13)
+  assert.equal(await angles.count(), 17)
   for (const [i, name] of [
     'room',
     'desk',
@@ -63,12 +63,35 @@ try {
     'entry',
     'door',
     'wing',
+    'hands',
+    'man',
+    'figure',
+    'artist',
   ].entries()) {
     const b = angles.nth(i)
     if (mobile) await b.tap()
     else await b.click()
     await snap(name)
     console.log(name)
+  }
+  if (process.argv.includes('cast')) {
+    await step('看雙手')
+    await step('翻看掌心')
+    await p.waitForTimeout(1460)
+    await snap('palms')
+    await step('翻看手背')
+    await tap('#alternate')
+    await tap('#angles button:nth-child(7)')
+    await tap('#alternate')
+    await step('看全身')
+    await step('看近景')
+    await p.keyboard.down('ArrowRight')
+    await p.waitForTimeout(490)
+    await p.keyboard.up('ArrowRight')
+    await snap('profile')
+    await tap('#alternate')
+    assert.equal(await p.locator('body').getAttribute('data-zone'), 'room')
+    console.log('Hand poses and both character views OK')
   }
   await tap('#angles button:nth-child(12)')
   if (process.argv.includes('manual')) {

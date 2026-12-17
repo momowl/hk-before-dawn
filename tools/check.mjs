@@ -94,3 +94,62 @@ assert(walkFrom(12, hall.axis, -0.1, 0)[0] > hall.core)
 assert(walkFrom(hall.elbow, 8.9, 0.1, 0)[0] < hall.east)
 assert(walkFrom(hall.elbow, hall.axis, 0, -0.1)[1] < 6)
 console.log('Hotel directory, locked rooms, guest corridor and stair thresholds OK')
+
+// Capture different beats of the same idle. The toe and heel positions are
+// invariant even when the actor shifts between the supporting legs.
+{
+  const { stance, beat } = await import('../src/story/actors/idle.js')
+  const makeSample = () => {
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        [
+          -1.1, 0.03, 0.4, -1, 0.03, -0.64, 1, 0.03, 1.1, 1, 0.03, -0.17, 0.92, 4.3, 0.4, 0, 8.89, 0.7,
+          1.37, 13.452, 0.31,
+        ],
+        3,
+      ),
+    )
+    geometry.setIndex([0, 1, 4, 2, 3, 4, 4, 5, 6])
+    return new T.Mesh(geometry)
+  }
+  const legs = makeSample(),
+    shirt = makeSample(),
+    joint = new T.Group()
+  const act = stance(legs, shirt, { joint, look() {} })
+  act(0)
+  const { position } = legs.geometry.attributes
+  const planted = position.array.slice(0, 12)
+  const left = position.getX(5)
+  let range = 0
+  for (let tick = 0; tick < 480; tick++) {
+    act(tick / 24)
+    assert.deepEqual(position.array.slice(0, 12), planted)
+    assert(
+      [
+        ...joint.position.toArray(),
+        ...position.array,
+        ...shirt.geometry.attributes.position.array,
+      ].every(Number.isFinite),
+    )
+    range = Math.max(range, position.getX(5) - left)
+  }
+  assert(range > 1)
+  assert(beat(2.66).glance > 0 && beat(2.66).turn === 0)
+  assert(beat(3.06).turn > 0 && beat(3.06).follow === 0)
+  assert(beat(1.65).blink > 0.98)
+  for (const [name, shapes] of [
+    ['palm', 3],
+    ['face', 1],
+    ['artist', 1],
+  ]) {
+    const mesh = fs.readFileSync('src/story/actors/' + name + '.bin')
+    const n = mesh.readUInt32LE(0),
+      length = mesh.readUInt32LE(4)
+    assert.equal(mesh.readUInt32LE(8), shapes)
+    assert.equal(mesh.byteLength, 12 + n * 6 * shapes + length * 2 + n * 3)
+    for (let i = 0; i < length; i++) assert(mesh.readUInt16LE(12 + n * 6 * shapes + i * 2) < n)
+  }
+  console.log('Cast meshes, foot contacts, gaze timing and weight shift OK')
+}

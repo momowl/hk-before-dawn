@@ -134,6 +134,10 @@ async function start() {
   canvas.onpointermove = (e) => {
     if (!pointer || (playing() && !game.canLook())) return
     if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5) press = null
+    if (playing() && game.spin((e.clientX - pointer[0]) * 0.011)) {
+      pointer = [e.clientX, e.clientY]
+      return
+    }
     camera.rotation.y -= (e.clientX - pointer[0]) * 0.0036
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x - (e.clientY - pointer[1]) * 0.0036,
@@ -188,7 +192,7 @@ async function start() {
       if (game.update(dt, keys.has('ShiftLeft') || keys.has('ShiftRight'))) dirty = true
       const turn = Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight'))
       if (turn && game.canLook()) {
-        camera.rotation.y += turn * dt * 2.2
+        if (!game.spin(turn * dt * 2.2)) camera.rotation.y += turn * dt * 2.2
         dirty = true
       }
       if (direction.x || direction.z) {

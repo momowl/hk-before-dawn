@@ -1,0 +1,54 @@
+# 窗边的两个人
+
+[男主全身](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [男主近景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [阿晴造型习作](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [阿晴的双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
+
+人物比例和发型以项目作者的双人线稿为依据。原稿没有随代码发布。材质和发色是这一版的设计选择。所有截图都取自在浏览器中实时绘制的模型。
+
+| 正面 | 侧面 |
+| --- | --- |
+| ![额发向左翻卷，露出眉毛](man.jpg) | ![镜腿、鼻梁和下颌](profile.jpg) |
+
+## 06:17 的站姿
+
+男主在香港长大，在金融业工作。领带已经松开，衬衫袖子卷上去，手还插在裤袋里。两只脚错开，一条腿承重时另一边膝盖松下来。他先瞥向一边，转头，再把肩膀跟过去。望向窗下时，上身前倾，停一下才回头。
+
+![一脚靠前，放松一侧膝盖](stance.jpg)
+
+[动作代码](../src/story/actors/idle.js)让换重心、呼吸和眨眼各自计时。躯干以腰为支点，裤腰、膝盖和脚踝用不同权重变形，鞋底固定。按系统的减少动态效果偏好保留静态姿势。视线变化按时间编排，目前没有跟踪玩家的逻辑。
+
+| 阿晴 | 第一人称 |
+| --- | --- |
+| ![双髻和上挑的眼线](artist.jpg) | ![腕带、胶布和颜料](hands.jpg) |
+
+阿晴的头像供单独检查。客房里只看到她的手和袖口。右手戴绘图笔电量腕带，食指缠了胶布。三组手指姿势共用顶点顺序。颜料、甲油和胶布按手指张开的坐标着色，翻手时跟随皮肤。
+
+## 制作参考
+
+- [《Skullgirls》动画师 Mariel Cartwright 的 GDC 分享](https://gdcvault.com/play/1020017/Animation-Bootcamp-Fluid-and-Powerful)讲关键姿势和动作时机。苏醒动作中，两手抬起的高度和速度稍有差别。
+- [《罪恶装备 Xrd》的角色渲染分享](https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf)讨论三维表面、法线与动画线条。这里眼线、发束、嘴角和镜框都用几何体构成。转到侧面时，鼻梁和镜腿能挡住后面的部分。
+- [《Lone Echo》的手部交互分享](https://gdcvault.com/play/1024446/It-s-All-in-the)提供手指动作分解的参考。本项目烘焙三种姿势，再按手指分别插值。目前没有抓握物品的碰撞求解。
+- [《守望先锋》动画组的分享](https://overwatch.blizzard.com/en-us/news/24239492/undefined/)讲角色性格和待机姿势的联系。[《最后生还者 第二部》同伴动画分享](https://media.gdcvault.com/GDC%2B2021/Bringing_Allies_To_Life_In_TLOU2.pdf#page=15)区分角色自身的待机表演和与场所相关的动作。这里把抬肩呼吸与朝街下张望分开处理。
+- [Vaughan Ling 谈《证人》制作](https://www.blendernation.com/2019/11/18/interview-with-vaughan-ling-of-love-death-robots-the-witness/)提到合成人物和环境时的光影匹配。本项目按场景的破晓参数和世界空间方向着色，近景再做轮廓线和冷暖分区。
+
+## 基础网格和授权
+
+头部、手部的起始网格和手指权重来自 [MakeHuman 官方核心资产](https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data)，文件内标注 CC0。参见 [MakeHuman 的许可说明](https://static.makehumancommunity.org/about/license.html) 和 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原始文件署名包括 Manuel Bastioni、Data Collection AB、Joel Palmius 和 Jonas Hauquier。仅提取两个成人头部及右手、手腕，左手运行时镜像。三个 .bin 网格也按 CC0 提供。项目的原创生成和渲染代码采用 MIT 许可。
+
+游戏已包含处理后的网格。重新生成时，把下列文件从上游 makehuman/data 目录放到 .cache/human，按第二列改名。
+
+| 上游相对路径 | 本地文件 | SHA-256 |
+| --- | --- | --- |
+| 3dobjs/base.obj | base.obj | 8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c |
+| targets/macrodetails/asian-male-young.target | man.target | ed2e8c191cb6b87b4a2d97c80486acb2604fa549316c7aa2a738a5d5a14334dc |
+| targets/macrodetails/asian-female-young.target | woman.target | 095fe79694fa19e1fe98d93009ec116199bd524e081c640351a10eccf2cca1eb |
+| rigs/default_weights.mhw | weights.json | 0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625 |
+
+在安装了 NumPy 和 SciPy 的 Python 3 环境运行以下命令。
+
+```sh
+python3 tools/cast_mesh.py
+npm test
+node tools/play.mjs cast review
+```
+
+[网格转换工具](../tools/cast_mesh.py)裁切四边面并细分。三个输出文件均采用小端字节序，开头三个 uint32 依次记录顶点数、索引数与姿势数。后面是各姿势的 int16 坐标、uint16 三角索引，以及每顶点三个字节的肤色或手指权重数据。长度单位为分米，坐标量化因子为 4000。运行时再加上玻璃、发束、手表、衣领和其他小件。

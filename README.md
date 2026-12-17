@@ -6,6 +6,16 @@
 
 ![美安旅馆 507](docs/room.jpg)
 
+## 窗边的两个人
+
+[看男主站姿](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) · [看正脸](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=man) · [看阿晴](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist) · [翻看双手](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=hands)
+
+人物机位左右拖动可旋转模型。「全身」可以观察换腿、探身和回望。「雙手」用 E 或点按钮翻掌。[制作参考、网格来源与动作说明](docs/characters.md)。
+
+| 在香港从事金融工作的男主 | 来港一年的涂鸦艺术家阿晴 |
+| --- | --- |
+| ![黑框眼镜和左翻的自然卷](docs/man.jpg) | ![双髻和眼线](docs/artist.jpg) |
+
 ## 探索旅馆
 
 [工作桌](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=desk) · [画笔](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=tools) · [床边](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=bed) · [隔窗](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=window) · [对面](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=twin)
@@ -18,7 +28,7 @@
 | --- | --- |
 | ![悬空涂鸦](docs/desk.jpg) | ![床边](docs/bed.jpg) |
 
-本版集中在环境建模和走动体验。人物、剧情触发和循环解谜暂未开放。旅馆名称、人物背景、楼层、户型和室内陈设均为虚构。两个房间共用一套几何和材质，隔街旋转 180 度放置。对面机位供勘景，通向街道的动线在阿晴这一侧。
+本版可查看人物造型、苏醒和窗边待机动作。剧情触发和循环解谜暂未开放。旅馆名称、人物背景、楼层、户型和室内陈设均为虚构。两个房间共用一套几何和材质，隔街旋转 180 度放置。对面机位供勘景，通向街道的动线在阿晴这一侧。
 
 ### 五楼客房
 
@@ -119,7 +129,7 @@ npm run offline
 离线构建写入 dist/Mei-On-Street.html。更新仓库里的预览前，将它复制到 preview/ 下。测试脚本使用本地 Google Chrome，检查网页渲染、移动与导出。截图和 GLB 写入 .cache/。
 
 ```sh
-node tools/play.mjs manual tour walk full
+node tools/play.mjs cast manual tour walk full
 node tools/play.mjs mobile tour full
 node tools/play.mjs mobile direct run full
 node tools/capture.mjs 8 6 7 1 2 3 4 5 1 l glb
@@ -133,10 +143,10 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 
 ## English
 
-[Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. Tap a door to toggle it or use C to close it. The [hotel entrance](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=entry) is next to the electrical shop. All four doors on the route work in both directions, and the stairs lead back to 507. The [fifth-floor corridor](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=corridor) connects rooms 501–508. Only 507 has an accessible interior. The current release is an environment study without characters or story triggers. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
+[Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. Tap a door to toggle it or use C to close it. The [hotel entrance](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=entry) is next to the electrical shop. All four doors on the route work in both directions, and the stairs lead back to 507. The [fifth-floor corridor](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=corridor) connects rooms 501–508. Only 507 has an accessible interior. Inspect the [window idle](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) or rotate [Ah Ching’s portrait](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist). The wake-up sequence shows her hands. Story triggers are still in development. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
 
 ## License
 
 Original source code in src/, tools/ and index.html is available under the [MIT License](LICENSE). Geographic data, derived building and street data, and external dependencies retain their separate terms. See [data sources and attribution](docs/sources.md) before redistribution. Three.js is bundled under its [MIT license](https://github.com/mrdoob/three.js/blob/r180/LICENSE).
 
-原创代码采用 MIT 许可证。地图、楼宇及其衍生数据和第三方依赖沿用各自的使用条件。分发场景时请保留[来源及署名](docs/sources.md)。
+[角色基础网格](docs/characters.md)采用 CC0。原创代码采用 MIT 许可证。地图、楼宇及其衍生数据和第三方依赖沿用各自的使用条件。分发场景时请保留[来源及署名](docs/sources.md)。

@@ -1,3 +1,4 @@
+import { models, cast, inspect, portrait, full, study } from './actors/cast.js'
 import { hall, inWing, moveInHall, neighbours } from './floors.js'
 import { entrance, threshold } from './entrance.js'
 import * as T from 'three'
@@ -47,10 +48,21 @@ const shots = [
   ['街門', [0.389, -14.23, -5.98], [low - 0.446, -13.531, threshold], 62, '美安街　／　旅館入口', 83],
   ['507 房門', [0.36, 1.55, 3.165], [0.36, 1.39, 5], 65, '美安旅館　／　507', 76],
   ['五樓走廊', [4.36, 1.505, 11.379], [10.334, 1.302, 11.617], 72, '美安旅館　／　五樓客房', 90],
+  ['雙手', [0.018, 1.52, 3.2], [0.16, 1.304, 0.13], 55, '阿晴　／　顏料未乾', 68],
+  [
+    '窗邊人',
+    opposite([-0.09, 1.623, 0.079]),
+    opposite([0.36, 1.602, 0.76]),
+    40,
+    '對窗　／　金融從業員',
+    58,
+  ],
+  ['全身', opposite([0.35, 1.208, 4.312]), opposite([0.36, 0.875, 0.76]), 40, '對窗　／　全身', 46],
+  ['阿晴', opposite([-0.09, 1.623, 0.079]), opposite([0.36, 1.627, 0.76]), 36, '阿晴　／　造型習作', 49],
 ]
 export async function chapter(engine, street) {
   const { camera, interior } = engine
-  const art = await loadArt(),
+  const [art, characters] = await Promise.all([loadArt(), models()]),
     make = (parent) => studio(parent, art)
   art.dawn = engine.dawn
   interior.position.set(...home)
@@ -110,6 +122,8 @@ export async function chapter(engine, street) {
   const dash = $('#dash')
   const fast = () => run || shift
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const actors = cast(characters, engine, twin, reduced)
+  const portraitMode = () => index === portrait || index === full || index === study
   const running = () => zone() === 'stair' && fast()
   dash.onclick = () => {
     run = !run
@@ -153,6 +167,8 @@ export async function chapter(engine, street) {
   }
   // A single position determines which side of a door the player is on.
   function zone() {
+    if (index === inspect) return 'hands'
+    if (portraitMode()) return 'portrait'
     if (other) return 'twin'
     if (level === 0 && inWing(point.x, point.z)) return 'corridor'
     if (point.z >= 7) return 'stair'
@@ -189,6 +205,11 @@ export async function chapter(engine, street) {
   }
   function turn() {
     if (state.busy) return
+    if (portraitMode()) {
+      actors.spin(Math.PI)
+      changed = true
+      return
+    }
     camera.rotation.y += Math.PI
     camera.rotation.x = -0.1
     changed = true
@@ -242,11 +263,34 @@ export async function chapter(engine, street) {
     alternate.hidden = true
     closeButton.hidden = true
     selected = null
-    if (z === 'room') {
+    if (z === 'hands') {
+      place.textContent = shots[index][4]
+      instruction(actors.palms ? '翻看手背' : '翻看掌心', () => {
+        actors.flip()
+        changed = true
+        ready()
+      })
+      secondary('放下雙手', () => view(0))
+      hint.textContent = touch ? '輕觸翻手 · 拖動環視' : 'E 翻手　拖動環視'
+    } else if (z === 'portrait') {
+      place.textContent = shots[index][4]
+      if (index === study) {
+        instruction('看雙手', () => view(inspect))
+        secondary('看窗邊人', () => view(portrait))
+      } else {
+        instruction(index === portrait ? '看全身' : '看近景', () =>
+          view(index === portrait ? full : portrait),
+        )
+        secondary('回到窗邊', () => view(6))
+      }
+      hint.textContent = touch ? '左右拖動旋轉人物' : '左右拖動旋轉人物　滾輪縮放'
+    } else if (z === 'room') {
       place.textContent = shots[index][4]
       if (door) controls(door)
       else if (index === 5 || index === 6) instruction('回客房', () => view(0))
       else instruction('去房門', goToDoor)
+      if (index === 6) secondary('看近景', () => view(portrait))
+      if (index === 0 && !door) secondary('抬起雙手', () => view(inspect))
     } else if (z === 'twin') {
       place.textContent = shots[index][4]
       instruction('回阿晴房間', () => view(0))
@@ -304,6 +348,7 @@ export async function chapter(engine, street) {
     placeEye(i === corridorIndex && camera.aspect < 0.88 ? [3.17, 1.49, hall.axis] : eye)
     look(target)
     frame(camera.aspect < 0.88 ? tall : wide)
+    actors.reset(i)
     buttons.forEach((b, n) => b.classList.toggle('active', i === n))
     buttons[i].scrollIntoView({ block: 'nearest', inline: 'nearest' })
     $('#clock').textContent = i === streetIndex ? '06:19' : '06:17'
@@ -353,6 +398,7 @@ export async function chapter(engine, street) {
   }
   async function wake() {
     if (reduced.matches) return
+    actors.start()
     const eyelid = engine.awake
     eyelid.value = 0
     placeEye([-1.26, 0.949, 3.57])
@@ -366,6 +412,8 @@ export async function chapter(engine, street) {
     await focus([-0.97, 1.226, 3.21], [0.24, 1.44, 0.04], 68, 1.32)
     await focus([-0.29, 1.31, 3.027], [1.71, 1.23, 1.451], 68, 1.21)
     await focus([0.026, 1.559, 3.178], [0.23, 1.464, 0.151], camera.aspect < 0.88 ? 83 : 68, 1.39)
+    actors.reset(0)
+    changed = true
     ready()
   }
   // Follow the two bends around the stair core. The open 507 leaf occupies
@@ -616,8 +664,8 @@ export async function chapter(engine, street) {
       dx = -delta.x,
       dz = -delta.z
     if (state.busy) return false
-    if (index === 6) {
-      view(0)
+    if (index === 6 || index === inspect || portraitMode()) {
+      view(portraitMode() && index !== study ? 7 : 0)
       return true
     }
     if (index === 5 || index === 2) {
@@ -732,8 +780,8 @@ export async function chapter(engine, street) {
     closeButton.disabled = state.busy
     $('#angles').hidden = state.busy
     $('#turn').hidden = state.busy
-    $('#stick').classList.toggle('locked', state.busy)
-    return moving
+    $('#stick').classList.toggle('locked', state.busy || portraitMode() || index === inspect)
+    return actors.update(index, dt, moving) || moving
   }
   function doAction() {
     if (!state.busy && state.enabled) action?.()
@@ -760,6 +808,10 @@ export async function chapter(engine, street) {
         'entry',
         'door',
         'corridor',
+        'hands',
+        'man',
+        'figure',
+        'artist',
       ].indexOf(preset),
     ),
   )
@@ -789,6 +841,12 @@ export async function chapter(engine, street) {
       }
     },
     speed: () => (zone() === 'street' ? (shift ? 6.7 : 3.5) : running() ? 4.55 : 2.4),
+    spin(delta) {
+      if (!portraitMode()) return false
+      actors.spin(delta, true)
+      changed = true
+      return true
+    },
     canLook: () => !state.busy,
   })
   return state
