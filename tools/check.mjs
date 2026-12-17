@@ -188,3 +188,5 @@ console.log('Hotel directory, locked rooms, guest corridor and stair thresholds 
   }
   console.log('Cast meshes, foot contacts, gaze timing and weight shift OK')
 }
+
+await import('./check-neck.mjs')

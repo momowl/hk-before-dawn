@@ -1,3 +1,4 @@
+import { headOrigin, neckRig, fairNape } from './neck.js'
 import * as T from 'three'
 import { paint } from './paint.js'
 import { curls, spectacles } from './details.js'
@@ -226,49 +227,13 @@ function shapeNeck(p, x, y, z) {
     0.091 * (y - 5.65) -
     0.043 * base +
     neckDepth * cs +
-    (0.022 + 0.424 * base) * throat -
+    (0.022 + 0.424 * base ** 1.68) * throat -
     0.358 * T.MathUtils.smoothstep(h, 0.913, 1.244)
   // These collar dimensions are in body space. The upper mesh is in
   // the head's coordinate system with its eye line at y = 7.
   p.x = T.MathUtils.lerp(p.x, (sn * neckWidth) / skullScale.x, toBody)
   p.y -= h * 0.704
   p.z = T.MathUtils.lerp(p.z, (lowerZ + 0.146) / skullScale.z, toBody)
-}
-
-function neckRig(node, face, sample) {
-  const inverse = new T.Matrix4(),
-    pin = new T.Matrix4(),
-    start = new T.Matrix4().makeTranslation(0, 14.54, 0.08)
-  node.updateMatrix()
-  start.multiply(node.matrix)
-  const pos = face.geometry.attributes.position,
-    normal = face.geometry.attributes.normal
-  const base = sample.map(({ i, w }) => ({
-    i,
-    w,
-    p: new T.Vector3().fromBufferAttribute(pos, i),
-    n: new T.Vector3().fromBufferAttribute(normal, i),
-  }))
-  const v = new T.Vector3(),
-    m = new T.Matrix3()
-  return (spine) => {
-    node.parent.updateMatrix()
-    inverse.multiplyMatrices(node.parent.matrix, node.matrix).invert()
-    pin.copy(inverse).multiply(spine).multiply(start)
-    m.getNormalMatrix(pin)
-    for (const { i, w, p, n } of base) {
-      v.copy(p)
-        .applyMatrix4(pin)
-        .lerp(p, 1 - w)
-        .toArray(pos.array, 3 * i)
-      v.copy(n)
-        .applyMatrix3(m)
-        .lerp(n, 1 - w)
-        .normalize()
-        .toArray(normal.array, 3 * i)
-    }
-    pos.needsUpdate = normal.needsUpdate = true
-  }
 }
 
 // Portrait landmarks in the common decimetre space. The hairline sits
@@ -374,7 +339,7 @@ function smoothJaw(geometry) {
 
 // Preserve the forward chin. Carve a hollow under it, at the transition
 // to the throat. Across each cheek, turn the jaw up towards the ear.
-function mandible(g, colour, sample) {
+function mandible(g, colour) {
   const p = g.attributes.position
   const { smoothstep } = T.MathUtils
   for (let i = 0; i < p.count; i++) {
@@ -405,19 +370,13 @@ function mandible(g, colour, sample) {
       0.102 * shelf
     for (let k = 0; k < 3; k++) colour[3 * i + k] *= 1 - shade
   }
-  // The ramus follows the skull. Only the neck blends to the collar.
-  for (const point of sample) {
-    const y = p.getY(point.i),
-      z = p.getZ(point.i)
-    point.w *= 1 - smoothstep(y + 0.614 * (z - 0.43), 6.097, 6.331) * smoothstep(z, 0.17, 0.376)
-  }
 }
 
 export function head(data, parent, material) {
   const joint = new T.Group(),
     node = new T.Group()
   parent.add(joint)
-  joint.position.set(0, 14.54, 0.08)
+  joint.position.copy(headOrigin)
   joint.add(node)
   node.scale.copy(skullScale)
   node.position.set(0, 1.324 - 7 * skullScale.y, -0.146)
@@ -425,8 +384,7 @@ export function head(data, parent, material) {
   const g = data.mesh()
   const colour = Float32Array.from(data.info, (n) => n / 255)
   const pos = g.attributes.position
-  const sample = [],
-    v = new T.Vector3()
+  const v = new T.Vector3()
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       y = pos.getY(i),
@@ -453,9 +411,6 @@ export function head(data, parent, material) {
     )
     if (y < 6.36 && z < 1.16) shapeNeck(v, x, y, z)
     v.toArray(pos.array, 3 * i)
-    const w =
-      (1 - T.MathUtils.smoothstep(y, 5.78, 6.335)) * (1 - T.MathUtils.smoothstep(z, 0.792, 1.078))
-    if (w > 0) sample.push({ i, w })
     const cut = 7.615 - 0.106 * Math.cos(12 * x + 0.84) - 0.047 * Math.sin(17 * x)
     const fringe = T.MathUtils.smoothstep(y - cut, -0.046, 0.076) * T.MathUtils.smoothstep(z, 0.84, 1.21)
     const underside =
@@ -466,7 +421,8 @@ export function head(data, parent, material) {
     colour[3 * i + 2] *= 1 - 0.152 * shade
   }
   smoothJaw(g)
-  mandible(g, colour, sample)
+  mandible(g, colour)
+  fairNape(pos)
   g.computeVertexNormals()
   g.setAttribute('dye', new T.BufferAttribute(colour, 3))
   kit.add(g)
@@ -540,5 +496,5 @@ export function head(data, parent, material) {
     }
     coords.needsUpdate = true
   }
-  return { joint, look, anchor: neckRig(node, face, sample) }
+  return { joint, look, anchor: neckRig(node, face, pos.count) }
 }

@@ -1,3 +1,4 @@
+import { neckMotion } from './neck.js'
 import * as T from 'three'
 const { smoothstep } = T.MathUtils
 
@@ -191,11 +192,9 @@ export function stance(legs, shirt, head) {
     bend = upperBody(shirt)
   const spine = new T.Object3D()
   const pivot = new T.Matrix4().makeTranslation(0, -12.83, 0)
-  // The head turns near the base of the skull. The lower neck remains
-  // anchored to the shirt even when he looks down at the street.
-  const skull = new T.Vector3(0, 15.516, -0.011)
-  const offset = new T.Vector3(0, 0.976, 0.061),
-    shift = new T.Vector3()
+  const turnNeck = neckMotion(head)
+  const aim = new T.Quaternion(),
+    angles = new T.Euler(0, 0, 0, 'YXZ')
   return (seconds) => {
     const b = beat(seconds),
       w = b.weight
@@ -217,17 +216,13 @@ export function stance(legs, shirt, head) {
     bend(base.hip, spine.matrix, b, seconds)
     // Hold the slight tilt from the drawing until the eyes lead a turn.
     const tilt = 1 - hold(seconds % 19.72, 1.88, 3.26, 17.22, 19.68)
-    head.joint.rotation.set(
-      0.031 - 0.059 * tilt + 0.248 * b.below + 0.044 * b.sigh + 0.01 * b.breath,
+    angles.set(
+      0.031 - 0.027 * tilt + 0.248 * b.below + 0.044 * b.sigh + 0.01 * b.breath,
       0.323 * b.turn + 0.063 * b.follow + 0.023 * Math.sin(seconds * 0.806),
-      -0.023 + 0.21 * tilt + 0.042 * w - 0.037 * b.turn + 0.012 * Math.sin(seconds * 1.45),
+      -0.008 + 0.086 * tilt + 0.018 * w - 0.037 * b.turn + 0.012 * Math.sin(seconds * 1.45),
       'YXZ',
     )
-    head.joint.position
-      .copy(skull)
-      .applyMatrix4(spine.matrix)
-      .sub(shift.copy(offset).applyQuaternion(head.joint.quaternion))
-    head.anchor?.(spine.matrix)
+    turnNeck(spine, aim.setFromEuler(angles), b.below)
     head.look(b.glance, b.below, b.blink)
   }
 }
