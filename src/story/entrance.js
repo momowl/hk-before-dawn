@@ -1,3 +1,4 @@
+import { roomRange } from './floors.js'
 import { gate } from '../hotel.js'
 import { home } from './workshop.js'
 import { heights, low } from './landing.js'
@@ -47,7 +48,7 @@ export function entrance(s) {
     t('美 安 旅 館', 383, 94, 109, '#fff2ce', 'serif')
     for (let i = 0; i < 5; i++) {
       t(5 - i + '樓', 105, 248 + i * 94, 49, '#983d28')
-      t(5 - i + '01    —    ' + (5 - i) + '08', 455, 248 + i * 94, 51, '#352933')
+      t(roomRange(5 - i), 455, 248 + i * 94, 51, '#352933')
       g.fillStyle = '#976344'
       g.fillRect(39, 288 + i * 94, 690, 3)
     }

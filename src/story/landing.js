@@ -1,6 +1,7 @@
 import { gate } from '../hotel.js'
 import { home } from './workshop.js'
-import { backLanding, floorLanding, stairRail } from './stairwell.js'
+import { corridor } from './corridor.js'
+import { backLanding, floorLanding, stairRail, guestFloorSign } from './stairwell.js'
 export const heights = [0, -2.955, -5.91, -8.865, -11.82, -15.8]
 export const high = 0.36,
   low = home[0] - gate.x,
@@ -98,7 +99,10 @@ export function landing(s) {
   tag(-1.05, 1.86, 4.91, 0.55, 0.201, face, '鎖 匙', '#543142', '#f1c799')
   box(0.35, 2.53, 4.831, 0.64, 0.103, 0.112, lamp)
   box(0.35, 2.628, 4.83, 0.82, 0.098, 0.26, iron)
-  const stair = opening(0, 7, high, -3.1, 3.1, 1)
+  const stair = opening(0, 7, high, -3.54, 1.22, 1)
+  use(stair)
+  guestFloorSign(s, 5, 0.59, 0, 0.127)
+  use()
   const lobby = opening(heights[5], 7, low, -2.781, 1.94, 2)
   lobby.rotation.y = Math.PI
   // Swing the ground door outward from the opposite side.
@@ -107,42 +111,8 @@ export function landing(s) {
     box(x, y, z, w + 0.14, 0.12, 0.18, iron)
     box(x, y - 0.051, z, w, 0.074, 0.141, '!c4ffdc')
   }
-  for (let s of [-1, 1]) {
-    box(s * 3.1, 1.46, 6, 0.125, 2.93, 2, wall)
-    box(s * 3.02, 0.589, 6, 0.042, 1.178, 2, green)
-    box(s * 2.73, 1.451, 5, 0.63, 2.91, 0.11, green)
-    for (let i = 0; i < 3; i++)
-      line([s * 2.83, 0, 5.89 + i * 0.15], [s * 2.83, 2.96, 5.89 + i * 0.15], 0.052, trim)
-  }
-  for (let i = 0; i < 15; i++)
-    for (let j = 0; j < 5; j++)
-      box(
-        -2.94 + i * 0.42,
-        -0.048,
-        5.21 + j * 0.4,
-        0.412,
-        0.096,
-        0.397,
-        (i + j) % 2 ? '767078' : 'cec0a7',
-      )
-  box(0, 2.94, 6, 6.25, 0.092, 2.06, green)
-  tube(0.27, 2.78, 6, 1.46)
+  corridor(s)
   tag(high, 2.573, 6.898, 0.98, 0.259, face, '出口  EXIT', '#14554f', '#d2fed9', true)
-  tag(-1.46, 1.62, 6.912, 0.87, 0.42, face, '美 安 旅 館', '#e2c398', '#4a292f')
-  for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++) {
-      box(1.52 + i * 0.367, 1.02 + j * 0.29, 6.831, 0.359, 0.28, 0.23, i === 1 ? '8e392c' : 'a5422f')
-      box(1.52 + i * 0.367, 1.08 + j * 0.29, 6.705, 0.254, 0.039, 0.031, iron)
-    }
-  // Worn notices and pipe brackets make the shared landing distinct from the flat.
-  print(-1.46, 1.148, 6.91, 0.501, 0.439, face, (g, t) => {
-    g.fillStyle = '#ebce9d'
-    g.fillRect(0, 0, 768, 768)
-    t('住 客 通 告', 384, 150, 111, '#b24736')
-    g.fillStyle = '#6a4745'
-    for (let j = 0; j < 9; j++) g.fillRect(67, 273 + j * 41, 560 + r() * 115, 18)
-    t('美安旅館', 531, 694, 57, '#b24736')
-  })
   for (let k = 0; k < 6; k++) {
     const y = heights[k],
       dy = k === 0 ? 2.96 : heights[k - 1] - y

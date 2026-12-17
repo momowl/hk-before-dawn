@@ -139,6 +139,27 @@ function material(map, art) {
         }
         col*=shade;
       }
+      // Ceiling tubes and amber lamps fixed to door bays in the guest wing.
+      if(p.y>-.1&&p.y<3.02&&p.z>5.05&&(p.z<7.01||p.x>1.22)){
+        float bay=abs(mod(p.x-5.05,2.51)-1.255);
+        float dist=min(abs(p.z-10.38),abs(12.62-p.z));
+        float wing=smoothstep(9.85,10.4,p.z)*smoothstep(3.5,4.15,p.x);
+        float sconce=abs(mod(p.x-4.064,2.51)-1.255);
+        float lantern=(1.-smoothstep(.08,1.33,length(vec3(sconce,dist,p.y-2.06))))*wing;
+        float light=1.-smoothstep(.1,2.12,length(vec2(bay,(p.z-11.5)*.64)));
+        col+=light*wing*vec3(.125,.222,.245)*(base+.25);
+        col+=vec3(.158,.223,.228)*(1.-smoothstep(0.,3.1,length(p.xz-vec2(2.38,8.9))))*(base+.48);
+        col+=vec3(.097,.145,.149)*(1.-smoothstep(.08,2.41,length(p.xz-vec2(2.43,11.45))));
+        incident+=lantern*vec3(.614,.302,.097)*(.59+base);
+        float shaft=(1.-smoothstep(0.,5.24,12.51-p.x))*wing;
+        float slats=smoothstep(.12,.24,abs(fract(p.y*5.07+p.x*2.81)-.5));
+        incident+=shaft*vec3(.54,.297,.089)*(.42+.58*slats)*(.36+base);
+        col+=vec3(.114,.22,.246)*(1.-smoothstep(.12,3.27,p.x+3.54));
+        float foot=min(dist,abs(p.x-12.52));
+        col*=1.-.38*wing*(1.-smoothstep(.045,.464,foot))*(1.-smoothstep(.02,.38,p.y));
+        float glow=1.-smoothstep(0.,1.263,length(p.xz-vec2(-2.66,6.74)));
+        incident+=vec3(.376,.185,.042)*glow;
+      }
       if(p.z>7.04 && p.z<12.69 && p.x> -2.04 && p.x<1.22){
         // Every half landing has a rear window. Project the ironwork onto the
         // adjacent wall, handrails and steps in the same coordinate system.

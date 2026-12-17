@@ -1,12 +1,13 @@
-// Repeated stair cores, with a different collection of tenant belongings on each floor.
+import { roomRange } from './floors.js'
+// Guest floors use the same portal and signage, with individual service notices.
 const steel = '252934',
   brass = 'c89663',
   rust = '964532'
 const facing = [0, Math.PI, 0],
   flat = [-Math.PI / 2, 0, 0]
 const floorColors = ['963b32', '4d705f', '8d673c', '325a6b', '8b463b']
-const businesses = ['美安旅館', '玉蘭髮廊', '明光電器', '永利製衣', '順興冰室']
-const texts = ['月租客房', '剪髮　洗頭', '上門維修', '招熟手車工', '早餐供應']
+const notices = ['月租續期', '更換床單', '房間清潔', '洗衣服務', '寄存行李']
+const texts = ['請洽大堂', '逢星期三', '請掛門牌', '晚間送回', '憑票領取']
 export function backLanding(s, k, y) {
   const { box, line, artPrint, print, pot, curve, r } = s
   const x = 0.289
@@ -108,7 +109,7 @@ export function backLanding(s, k, y) {
   for (const d of [-1, 1])
     for (const e of [-1, 1])
       box(-1.18 + d * 0.398, y + 1.47 + e * 0.504, 12.359, 0.016, 0.017, 0.017, steel)
-  // Aged public notices, torn concert posters and tape.
+  // Housekeeping slips and paper tape near the landing window.
   for (let i = 0; i < 3; i++) {
     const z = 11.471 + 0.319 * i
     print(
@@ -121,12 +122,12 @@ export function backLanding(s, k, y) {
       (g, t) => {
         g.fillStyle = i === 0 ? '#cfc2a7' : i === 2 ? '#c68463' : '#b4bfb1'
         g.fillRect(0, 0, 768, 768)
-        t([businesses[k], '停 水 通 告', '招 租'][i], 384, 105, 143, '#411f31', 'serif')
+        t([notices[k], '停 水 通 告', '美 安 旅 館'][i], 384, 105, 143, '#411f31', 'serif')
         for (let j = 0; j < 7; j++) {
           g.fillStyle = '#474049'
           g.fillRect(60, 221 + j * 46, 533 + r() * 134, 16)
         }
-        t([texts[k], '星期四', '免佣　月租'][i], 384, 646, 103, '#843023')
+        t([texts[k], '星期四', '夜間請輕聲'][i], 384, 646, 103, '#843023')
       },
     )
     box(1.045, y + 1.476 + i * 0.143, z, 0.014, 0.051, 0.105, '9d865d')
@@ -148,18 +149,43 @@ export function backLanding(s, k, y) {
     pot(xx, y + 0.807, 12.259, 0.02, 0.019, 0.046, steel)
   }
 }
+export function guestFloorSign(s, floor, x, y, z) {
+  s.box(x, y + 1.677, z - 0.032, 0.917, 0.543, 0.052, steel)
+  s.print(
+    x,
+    y + 1.677,
+    z,
+    0.878,
+    0.501,
+    [0, 0, 0],
+    (g, t) => {
+      g.fillStyle = '#193939'
+      g.fillRect(0, 0, 768, 768)
+      g.strokeStyle = '#dfba7c'
+      g.lineWidth = 7
+      g.strokeRect(15, 21, 738, 726)
+      t('美 安 旅 館', 384, 139, 120, '#f0c888', 'serif')
+      g.fillStyle = '#d9b77e'
+      g.fillRect(61, 243, 646, 5)
+      t(roomRange(floor), 384, 425, 225, '#fff2c7')
+      t('客 房    /    ROOMS', 384, 638, 91, '#d7c7ac')
+    },
+    true,
+  )
+}
 export function floorLanding(s, k, y) {
   const { box, tag, oval, line, curve, pot } = s
   const x = 0.36
-  const c = floorColors[k]
+  const c = '215756'
   for (let d of [-1, 1]) {
     box(x + d * 0.609, y + 1.13, 7.123, 0.085, 2.293, 0.126, steel)
     box(x + d * 0.538, y + 1.16, 7.163, 0.042, 2.131, 0.026, brass)
   }
   box(x, y + 2.254, 7.163, 1.231, 0.077, 0.147, steel)
   box(x, y + 1.073, 7.11, 1.102, 2.143, 0.108, c)
-  box(x, y + 1.691, 7.17, 0.751, 0.427, 0.029, steel)
-  tag(x, y + 1.697, 7.19, 0.692, 0.348, [0, 0, 0], businesses[k], '#' + c, '#eedfb2', true)
+  guestFloorSign(s, 5 - k, x, y, 7.279)
+  box(x, y + 2.056, 7.193, 0.83, 0.041, 0.138, '251f2d')
+  box(x, y + 2.032, 7.23, 0.711, 0.018, 0.056, '!ffdfac')
   for (let j = 0; j < 14; j++) box(x, y + 0.303 + 0.054 * j, 7.185, 0.813, 0.027, 0.038, '433b39')
   for (const d of [-1, 1]) {
     box(x + d * 0.432, y + 1.126, 7.22, 0.022, 2.027, 0.036, steel)

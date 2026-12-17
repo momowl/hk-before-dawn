@@ -48,7 +48,7 @@ try {
     await tap('#verb')
   }
   const angles = p.locator('#angles button')
-  assert.equal(await angles.count(), 12)
+  assert.equal(await angles.count(), 13)
   for (const [i, name] of [
     'room',
     'desk',
@@ -62,6 +62,7 @@ try {
     'turn',
     'entry',
     'door',
+    'wing',
   ].entries()) {
     const b = angles.nth(i)
     if (mobile) await b.tap()
@@ -69,6 +70,7 @@ try {
     await snap(name)
     console.log(name)
   }
+  await tap('#angles button:nth-child(12)')
   if (process.argv.includes('manual')) {
     // Walking must cross an open threshold in both directions. A closed leaf
     // must stop the same input. Click the actual meshes, independently of E.
@@ -122,6 +124,30 @@ try {
     } else {
       await step('開房門')
       await step('穿過房門', 'open')
+      if (process.argv.includes('tour')) {
+        const choice = async (label) => {
+          await p.waitForFunction((text) => {
+            const b = document.querySelector('#alternate')
+            return !b.hidden && !b.disabled && b.textContent === text
+          }, label)
+          await tap('#alternate')
+        }
+        await choice('沿走廊看看')
+        await p.waitForFunction(
+          () => document.querySelector('#verb:enabled')?.textContent === '去 507 房門',
+        )
+        assert.equal(await p.locator('body').getAttribute('data-zone'), 'corridor')
+        await snap('guestrooms')
+        if (process.argv.includes('manual')) {
+          await p.keyboard.down('w')
+          await p.waitForFunction(() => document.querySelector('#place').textContent.includes('已入住'))
+          await p.keyboard.up('w')
+          await snap('occupied')
+          assert.equal(await p.locator('body').getAttribute('data-zone'), 'corridor')
+        }
+        await choice('去防火門')
+        console.log('Fifth floor guest wing and return OK')
+      }
       await step('開防火門', 'corridor')
       await step('進入樓梯')
     }

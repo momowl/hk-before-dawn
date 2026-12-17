@@ -64,3 +64,33 @@ update(eye.set(60, 0, 0), viewScale(66))
 assert.deepEqual(Array.from(draw.index.array.slice(0, 3)), [3, 4, 5])
 assert.deepEqual(Array.from(sample.index.array), [0, 1, 2, 3, 4, 5])
 console.log('Culling, zoom recovery and export geometry OK')
+
+// The range on each fire door comes from the same inventory as the directory.
+const { roomRange, hall, inWing, moveInHall, neighbours, roomsOn } = await import(
+  '../src/story/floors.js'
+)
+for (let floor = 1; floor <= 5; floor++) assert.equal(roomRange(floor), floor + '01 – ' + floor + '08')
+assert.deepEqual([...neighbours.map((room) => room.number), 507].sort(), roomsOn(5))
+const foyerX = 0.36
+function walkFrom(x, z, dx, dz, room = false, fire = false) {
+  for (let n = 0; n < 150; n++) {
+    ;[x, z] = moveInHall(x, z, dx, dz, foyerX, room, fire)
+    if (z < 5 || (z >= 7 && !inWing(x, z))) break
+  }
+  return [x, z]
+}
+for (const door of neighbours) {
+  const [x, z] = walkFrom(door.x, door.number === 508 ? 6 : hall.axis, 0, -door.side * 0.07, true, true)
+  assert(Math.abs(x - door.x) < 0.01)
+  assert((z - door.z) * door.side >= 0.38, 'A locked guest door must block walking')
+}
+assert(walkFrom(foyerX, 6, 0, -0.1)[1] > 5)
+assert(walkFrom(foyerX, 6, 0, 0.1)[1] < 7)
+assert(walkFrom(foyerX, 6, 0, -0.1, true)[1] < 5)
+assert(walkFrom(foyerX, 6, 0, 0.1, false, true)[1] >= 7)
+assert(walkFrom(hall.elbow, 6, 0, 0.1)[1] > 12)
+assert(walkFrom(hall.elbow, hall.axis, 0.1, 0)[0] > 12)
+assert(walkFrom(12, hall.axis, -0.1, 0)[0] > hall.core)
+assert(walkFrom(hall.elbow, 8.9, 0.1, 0)[0] < hall.east)
+assert(walkFrom(hall.elbow, hall.axis, 0, -0.1)[1] < 6)
+console.log('Hotel directory, locked rooms, guest corridor and stair thresholds OK')

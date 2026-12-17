@@ -1,3 +1,4 @@
+import { hall, inWing, moveInHall, neighbours } from './floors.js'
 import { entrance, threshold } from './entrance.js'
 import * as T from 'three'
 import { studio, home, location, loadArt } from './workshop.js'
@@ -44,7 +45,8 @@ const shots = [
   ['樓梯間', [0.35, 1.56, 8.11], [0.197, -0.475, 11.712], 78, '美安旅館　／　五樓梯間', 93],
   ['轉角', [-1.331, 0.0825, 11.935], [-1.009, -1.721, 7.39], 76, '美安旅館　／　折返平台', 86],
   ['街門', [0.389, -14.23, -5.98], [low - 0.446, -13.531, threshold], 62, '美安街　／　旅館入口', 83],
-  ['樓道', [0.36, 1.55, 3.165], [0.36, 1.39, 5], 65, '美安旅館　／　507', 76],
+  ['507 房門', [0.36, 1.55, 3.165], [0.36, 1.39, 5], 65, '美安旅館　／　507', 76],
+  ['五樓走廊', [4.36, 1.505, 11.379], [10.334, 1.302, 11.617], 72, '美安旅館　／　五樓客房', 90],
 ]
 export async function chapter(engine, street) {
   const { camera, interior } = engine
@@ -63,7 +65,9 @@ export async function chapter(engine, street) {
   twin.position.set(...opposite([0, 0, 0]))
   doors.gate = entrance(make(hotel))
   interior.add(hotel, twin)
-  const streetIndex = shots.length - 2
+  const streetIndex = 10,
+    hallIndex = 11,
+    corridorIndex = 12
   const passages = {
     bedroom: {
       x: high,
@@ -99,7 +103,6 @@ export async function chapter(engine, street) {
     d.closed = d.node.rotation.y
     d.open = false
   }
-  const hallIndex = shots.length - 1
   const state = { enabled: true, busy: false }
   let stride = 0,
     run = false,
@@ -151,6 +154,7 @@ export async function chapter(engine, street) {
   // A single position determines which side of a door the player is on.
   function zone() {
     if (other) return 'twin'
+    if (level === 0 && inWing(point.x, point.z)) return 'corridor'
     if (point.z >= 7) return 'stair'
     if (level === 5) return point.z < threshold ? 'street' : 'hall'
     return point.z < 5 ? 'room' : 'corridor'
@@ -194,12 +198,34 @@ export async function chapter(engine, street) {
     const z = zone(),
       forward = facingIn()
     if (z === 'room') return point.z > 3.08 && forward ? 'bedroom' : null
-    if (z === 'corridor') return forward ? 'stair' : 'bedroom'
+    if (z === 'corridor') {
+      if (
+        inWing(point.x, point.z) ||
+        Math.abs(point.x - high) > 1.41 ||
+        Math.abs(Math.cos(camera.rotation.y)) < 0.29
+      )
+        return null
+      return forward ? 'stair' : 'bedroom'
+    }
     if (z === 'hall') return forward ? 'lobby' : 'gate'
     if (z === 'street') return nearEntry() ? 'gate' : null
     if (z === 'stair' && point.z <= front && !forward)
       return level === 0 ? 'stair' : level === 5 ? 'lobby' : null
     return null
+  }
+  function nearbyRoom() {
+    if (zone() !== 'corridor') return
+    const vx = Math.sin(camera.rotation.y),
+      vz = Math.cos(camera.rotation.y)
+    return neighbours.find((room) => {
+      const dx = room.x - point.x,
+        dz = room.z - point.z
+      const distance = Math.hypot(dx, dz)
+      return distance < 1.91 && dx * vx + dz * vz > 0.77 * distance
+    })
+  }
+  function contextKey() {
+    return [zone(), facingDoor(), level, upHere(), nearbyRoom()?.number].join('/')
   }
   function ready() {
     state.busy = false
@@ -225,9 +251,17 @@ export async function chapter(engine, street) {
       place.textContent = shots[index][4]
       instruction('回阿晴房間', () => view(0))
     } else if (z === 'corridor') {
-      place.textContent = '美安旅館　／　五樓走廊'
-      controls(door)
-      secondary(door === 'stair' ? '轉向 507' : '轉向防火門', turn)
+      const guest = nearbyRoom()
+      place.textContent = guest ? '美安旅館　／　' + guest.number + '　已入住' : '美安旅館　／　五樓走廊'
+      if (guest)
+        hint.textContent = guest.detail === 'quiet' ? '門上掛著「請勿打擾」' : '住客房間 · 已上鎖'
+      if (door) {
+        controls(door)
+        secondary('沿走廊看看', exploreHall)
+      } else {
+        instruction('去 507 房門', () => backToFoyer(false))
+        secondary('去防火門', () => backToFoyer(true))
+      }
     } else if (z === 'stair') {
       place.textContent = '美安旅館　／　' + (5 - level || 'G') + ' / F'
       if (door) {
@@ -252,7 +286,7 @@ export async function chapter(engine, street) {
       secondary('街區機位', street)
     }
     document.body.dataset.zone = z
-    stamp = [z, door, level, upHere()].join('/')
+    stamp = contextKey()
   }
   const buttons = shots.map(([label], i) => {
     const b = document.createElement('button')
@@ -267,7 +301,7 @@ export async function chapter(engine, street) {
     other = i === 7
     level = i === streetIndex ? 5 : 0
     const [, eye, target, wide, , tall] = shots[i]
-    placeEye(eye)
+    placeEye(i === corridorIndex && camera.aspect < 0.88 ? [3.17, 1.49, hall.axis] : eye)
     look(target)
     frame(camera.aspect < 0.88 ? tall : wide)
     buttons.forEach((b, n) => b.classList.toggle('active', i === n))
@@ -334,6 +368,43 @@ export async function chapter(engine, street) {
     await focus([0.026, 1.559, 3.178], [0.23, 1.464, 0.151], camera.aspect < 0.88 ? 83 : 68, 1.39)
     ready()
   }
+  // Follow the two bends around the stair core. The open 507 leaf occupies
+  // part of the foyer, so the path from 508 goes around its free edge.
+  function alongHall(x, z, tx, tz, seconds) {
+    return focus([x, 1.55, z], [tx, 1.39, tz], camera.aspect < 0.88 ? 89 : 73, seconds, true)
+  }
+  async function clearLeaf() {
+    if (point.x < -0.19 && passages.bedroom.open) {
+      await alongHall(point.x, 6.472, high, 6.442, 0.69)
+      await alongHall(high, 6.472, high + 0.826, 6.442, Math.max(0.74, (high - point.x) * 0.431))
+    }
+  }
+  async function exploreHall() {
+    if (state.busy) return
+    const { elbow, axis } = hall
+    await clearLeaf()
+    await alongHall(high + 0.173, 6.46, -2.74, 6.791, 0.79)
+    await alongHall(1.192, 6.25, elbow, 6.701, 1.38)
+    await alongHall(elbow, 6.456, elbow, axis, 1.02)
+    await alongHall(elbow, axis, elbow + 1.4, axis + 0.91, 2.03)
+    await alongHall(camera.aspect < 0.88 ? 3.17 : 4.36, 11.436, 10.334, 11.617, 1.17)
+    syncBar()
+    ready()
+  }
+  async function backToFoyer(exit) {
+    if (state.busy) return
+    const { elbow, axis } = hall
+    if (point.x > hall.east - 0.39) {
+      await alongHall(elbow, axis, 1.66, axis - 1.152, Math.max(1.27, (point.x - elbow) * 0.389))
+    }
+    if (point.z > 6.61) {
+      await alongHall(elbow, 6.108, high, 5.726, Math.max(0.85, (point.z - 6) * 0.405))
+    }
+    await clearLeaf()
+    await alongHall(high, 6, high, exit ? 7 : 5, 1.05)
+    syncBar()
+    ready()
+  }
   const doorY = (d) => (d.x === low ? heights[5] + 1.56 : 1.56)
   function sideOf(d) {
     return d.sides.indexOf(zone())
@@ -344,6 +415,7 @@ export async function chapter(engine, street) {
     const gap =
       d === passages.gate && side === 0 ? 2.38 : d === passages.lobby && side === 0 ? 1.44 : 1.024
     const eye = [d.x, y, d.z - dir * gap]
+    if (zone() === 'corridor') await clearLeaf()
     if (d === passages.gate && side === 0 && Math.abs(point.x - low) > 0.63)
       await focus([low, y, -3.68], [low, y - 0.12, d.z], 68, 1.2, true)
     if (d === passages.stair && side === 1 && point.x < mid)
@@ -377,6 +449,10 @@ export async function chapter(engine, street) {
     await approach(d, side)
     let eye = [d.x, y, d.z + dir * 0.955],
       target = [d.x, y - 0.19, d.z + dir * 3]
+    if (d === passages.bedroom && side === 0) {
+      eye = [high + 0.26, y, 6.42]
+      target = [-0.42, y - 0.127, 7.04]
+    }
     if (d === passages.stair && side === 0) target = [high, 0.12, 11.72]
     if (d === passages.lobby && side === 0) target = [low, y + 1.11, 11.4]
     if (d === passages.gate && side === 1) eye = [low, y, -4.67]
@@ -408,13 +484,14 @@ export async function chapter(engine, street) {
     if (z === 'room') index = 0
     else if (z === 'stair') index = 8
     else if (z === 'street') index = streetIndex
+    else if (z === 'corridor') index = corridorIndex
     else index = hallIndex
     buttons.forEach((b, n) => b.classList.toggle('active', n === index))
   }
   const pointer = new T.Vector2(),
     ray = new T.Raycaster()
   function clickDoor(x, y) {
-    if (state.busy || other) return
+    if (state.busy || other || (zone() === 'corridor' && inWing(point.x, point.z))) return
     pointer.set((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight)
     // The click may arrive in the same frame as the camera preset change.
     camera.updateMatrixWorld()
@@ -572,8 +649,9 @@ export async function chapter(engine, street) {
       if (valid(x, nz)) z = nz
       z = stopAt(passages.bedroom, x, z, 0)
     } else if (old === 'corridor') {
-      x = clamp(x + dx, -2.39, 2.36)
-      z = stopAt(passages.bedroom, x, stopAt(passages.stair, x, z + dz, 0), 1)
+      const next = moveInHall(x, z, dx, dz, high, passages.bedroom.open, passages.stair.open)
+      x = next[0]
+      z = next[1]
     } else if (old === 'stair') {
       const nx = clamp(x + dx, -1.601, 0.777)
       if (
@@ -643,7 +721,7 @@ export async function chapter(engine, street) {
   }
   function update(dt, held) {
     shift = held
-    if (!state.busy && [zone(), facingDoor(), level, upHere()].join('/') !== stamp) ready()
+    if (!state.busy && contextKey() !== stamp) ready()
     const moving = !!move || changed
     changed = false
     if (move) move(skip ? 2 : dt * (!$('#fast').hidden && running() ? 1.81 : 1))
@@ -681,6 +759,7 @@ export async function chapter(engine, street) {
         'turn',
         'entry',
         'door',
+        'corridor',
       ].indexOf(preset),
     ),
   )
