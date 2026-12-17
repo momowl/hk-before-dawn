@@ -1,7 +1,7 @@
 import map from '../data/streets.json'
 import { hydrant } from './props.js'
-function cab({ frame, cable, quad }, x, z, dir, n) {
-  const { box, p, panel, blade } = frame(x, z, dir, 0)
+export function cab({ frame, cable, quad }, x, z, dir, n, alongZ = false) {
+  const { box, p, panel, blade } = frame(x, z, alongZ ? 0 : dir, alongZ ? dir : 0)
   const red = 'd82037',
     dark = '131626',
     silver = 'd6c8b7'

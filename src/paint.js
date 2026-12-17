@@ -61,13 +61,17 @@ export function pigment() {
 }
 
 // One fixed sun depth pass for the entire static scene, in metres.
-export function castSun(gl, scene) {
+export function castSun(gl, scene, district = false) {
   const resolution = matchMedia('(pointer:coarse)').matches ? 1536 : 3072
   const depth = new T.DepthTexture(resolution, resolution)
   const rt = new T.WebGLRenderTarget(resolution, resolution, { depthTexture: depth })
-  const sun = new T.OrthographicCamera(-57, 57, 57, -57, 1, 390)
-  const target = new T.Vector3(0, 18, 0)
-  const direction = new T.Vector3(1, 0.53, -0.128).normalize()
+  const radius = district ? 126 : 57
+  const sun = new T.OrthographicCamera(-radius, radius, radius, -radius, 1, 390)
+  const target = new T.Vector3(0, 18, district ? 110 : 0)
+  // Rotate the same east-northeast dawn into the NW / NE street axes.
+  const direction = (
+    district ? new T.Vector3(-0.754, 0.53, 0.671) : new T.Vector3(1, 0.53, -0.128)
+  ).normalize()
   sun.position.copy(target).addScaledVector(direction, 192)
   sun.lookAt(target)
   sun.updateMatrixWorld()

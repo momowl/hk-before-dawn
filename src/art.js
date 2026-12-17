@@ -57,7 +57,7 @@ export const stores = [
   ['祥興麵家', 'NOODLE HOUSE', '#f8d098', '#992336'],
   ['夢遊旅社', 'SLEEPWALK', '#16384a', '#f08592'],
 ]
-export function atlas() {
+export function atlas(customize) {
   const g = paper(4096),
     r = random(1820),
     rects = {}
@@ -285,6 +285,7 @@ export function atlas() {
     text('夜 間 接 待', 160, 51, 55, '#ffe4af', 301)
   })
   tile('white', 3500, 3600, 128, 128, () => {})
+  customize?.({ g, tile, fill, border, text })
   const texture = new T.CanvasTexture(g.canvas)
   texture.anisotropy = 4
   return { rects, texture }

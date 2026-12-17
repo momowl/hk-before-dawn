@@ -5,21 +5,23 @@ import { castSun, pigment, sunlight } from './paint.js'
 import { paint } from './art.js'
 
 // Store local spill on a half-metre 3D grid. Its coordinates never follow the camera.
-function spillTexture(lights) {
-  const nx = 192,
-    nz = 40,
-    ny = 32
+function spillTexture(lights, district) {
+  const nx = district ? 48 : 192,
+    nz = district ? 240 : 40,
+    ny = district ? 16 : 32,
+    density = district ? 1 : 2
   const sum = new Float32Array(nx * nz * ny * 4)
   for (const [[x, y, z], hex, r] of lights) {
     const value = parseInt(hex, 16),
       rgb = [value >> 16, (value >> 8) & 255, value & 255]
-    const u = x * 2 + nx / 2,
-      v = z * 2 + nz / 2,
-      w = y * 2
-    for (let k = Math.max(0, Math.floor(w - 2 * r)); k < Math.min(ny, w + 2 * r); k++)
-      for (let j = Math.max(0, Math.floor(v - 2 * r)); j < Math.min(nz, v + 2 * r); j++)
-        for (let i = Math.max(0, Math.floor(u - 2 * r)); i < Math.min(nx, u + 2 * r); i++) {
-          const d = Math.hypot(i - u, j - v, k - w) / (2 * r)
+    const u = x * density + nx / 2,
+      v = (z - (district ? 110 : 0)) * density + nz / 2,
+      w = y * density,
+      radius = density * r
+    for (let k = Math.max(0, Math.floor(w - radius)); k < Math.min(ny, w + radius); k++)
+      for (let j = Math.max(0, Math.floor(v - radius)); j < Math.min(nz, v + radius); j++)
+        for (let i = Math.max(0, Math.floor(u - radius)); i < Math.min(nx, u + radius); i++) {
+          const d = Math.hypot(i - u, j - v, k - w) / radius
           if (d >= 1) continue
           const start = ((k * nz + j) * nx + i) * 4
           for (let ch = 0; ch < 3; ch++) sum[start + ch] += 255 * (rgb[ch] / 255) ** 2.2 * (1 - d) ** 2
@@ -36,7 +38,7 @@ function spillTexture(lights) {
   return texture
 }
 
-const atmosphere = `
+const airShader = `
 uniform sampler2D brush;
 uniform float dawn;
 varying vec3 world;
@@ -45,20 +47,32 @@ vec3 haze(vec3 c,float d){
   float y=clamp(.35+world.y*.012,0.,1.);
   fog=mix(fog, mix(vec3(.18,.38,.51),vec3(.42,.50,.71),dawn),1.-y);
   float air=mix(.016,.0034,smoothstep(16.,92.,cameraPosition.y));
+  #ifdef WHAMPOA
+    // Longer sightlines. Low haze reveals the street, cloud wisps break up the distant roofs.
+    air *= .435;
+    float wisp = texture2D(brush, world.xz*.006+world.y*.002).r;
+    float bank=smoothstep(43.,107.,world.y+19.*wisp)*smoothstep(65.,195.,d);
+    fog=mix(fog,vec3(.91,.77,.8),.22*dawn+.52*bank);
+    c=mix(c,fog,.72*bank);
+  #endif
   return mix(c,fog,1.-exp(-max(0.,d-6.)*air));
 }`
-export async function renderer(canvas, atlas, geometries, lights) {
+export async function renderer(canvas, atlas, geometries, lights, district = false) {
+  const atmosphere = (district ? '#define WHAMPOA 1\n' : '') + airShader
   const mobile = matchMedia('(pointer:coarse)').matches
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(64, 1, 0.075, 550)
-  const raw = window.skyBase64
-    ? Uint8Array.from(atob(window.skyBase64), (c) => c.charCodeAt(0))
-    : new Uint8Array(await (await fetch(import.meta.env.BASE_URL + 'sky.bin')).arrayBuffer())
-  if (raw.length !== 144 * 96 * 36 * 3) throw Error('Missing sky.bin')
-  const buf = new Uint8Array(144 * 96 * 36 * 4)
+  const source = district ? window.whampoaBase64 : window.skyBase64
+  const [nx, nz] = district ? [80, 192] : [144, 96]
+  const file = district ? 'whampoa.bin' : 'sky.bin'
+  const raw = source
+    ? Uint8Array.from(atob(source), (c) => c.charCodeAt(0))
+    : new Uint8Array(await (await fetch(import.meta.env.BASE_URL + file)).arrayBuffer())
+  if (raw.length !== nx * nz * 36 * 3) throw Error('Missing ' + file)
+  const buf = new Uint8Array(nx * nz * 36 * 4)
   for (let i = 0; i < raw.length / 3; i++) buf.set(raw.subarray(i * 3, i * 3 + 3), i * 4)
-  const field = new T.Data3DTexture(buf, 144, 96, 36)
+  const field = new T.Data3DTexture(buf, nx, nz, 36)
   field.minFilter = field.magFilter = T.LinearFilter
   field.needsUpdate = true
   const uniforms = {
@@ -66,7 +80,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
     pigmentMap: { value: pigment() },
     eye: { value: camera.position },
     scale: { value: 1 },
-    spill: { value: spillTexture(lights) },
+    spill: { value: spillTexture(lights, district) },
     facade: { value: atlas },
     visibilityMap: { value: field },
     brush: { value: paint() },
@@ -119,11 +133,19 @@ export async function renderer(canvas, atlas, geometries, lights) {
           if(abs(world.x+10.13)<1.025 && world.y>16.71 && world.y<18.42 && world.z> -7.3 && world.z< -6.47)discard;
         }
         float projected=distance(eye,world)*scale;
+        #ifdef WHAMPOA
+        float simplify=smoothstep(42.,146.,projected);
+        #else
         float simplify=smoothstep(14.,${mergeDistance}.,projected);
+        #endif
         float softened=smoothstep(5.,23.,projected);
         vec3 n=normalize(face);
         vec3 pos=world+n*.46;
+        #ifdef WHAMPOA
+        vec3 coord=(pos.xzy+vec3(60.,34.,.75))/vec3(120.,288.,54.);
+        #else
         vec3 coord=(pos.xzy+vec3(72.,48.,.75))/vec3(144.,96.,54.);
+        #endif
         vec3 sky=texture(visibilityMap,coord).rgb;
         float edge=smoothstep(.43,.51,max(abs(coord.x-.5),abs(coord.y-.5)));
         sky=mix(sky,vec3(.26+smoothstep(4.,50.,world.y)*.56,.35,.28),edge);
@@ -135,6 +157,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
         vec3 daub=texture2D(pigmentMap,strokes).rgb-.5;
         vec3 block=texture2D(pigmentMap,strokes*.37+vec2(.082,.03)).rgb-.5;
         vec3 texel=texture2D(facade,st,.2*softened+.52*simplify).rgb;
+        #ifndef WHAMPOA
         if(st.y>.5 && st.y<1.0){
           vec2 grid=st.y>.75?vec2(4.,16.):vec2(16.,4.);
           vec2 center=(floor(st*grid)+.5)/grid;
@@ -142,18 +165,23 @@ export async function renderer(canvas, atlas, geometries, lights) {
           float reduction=smoothstep(24.,49.,projected);
           texel=mix(texel,pigment*.83+vec3(.095,.06,.05),reduction);
         }
+        #endif
         vec3 paint=dye.rgb*texel;
         float body=1.-smoothstep(.02,.6,dye.w);
         float chipsize=smoothstep(.16,.35,dot(paint,vec3(.333)));
         paint+=body*(.09+.91*chipsize)*(.31*daub*(1.-softened*.84)+.27*block);
         float scratch=texture2D(brush,vec2(uv.x*.28,uv.y*.044)).g;
         float chipped=smoothstep(.57,.65,marks.r*1.3+scratch*.56+fines.r*.28);
+        #ifdef WHAMPOA
+        paint=mix(paint,paint.bgr*.76+vec3(.2,.09,.02),chipped*.23);
+        #else
         paint=mix(paint,paint.bgr*.76+vec3(.2,.09,.02),chipped*.75);
         if(world.y>4.1 && world.y<45. && abs(n.y)<.1){
           float band=fract((world.y-4.12)/2.94);
           float shadow=.36*smoothstep(.82,.98,band)+.29*smoothstep(.07,.24,band)*(1.-smoothstep(.24,.31,band));
           paint*=1.-shadow;
         }
+        #endif
         float d=distance(world,cameraPosition);
         float up=max(n.y,0.);
         float sun=directSun(world,n);
@@ -175,13 +203,18 @@ export async function renderer(canvas, atlas, geometries, lights) {
         colour+=paint*brushwork*.53;
         colour+=vec3(1.,.42,.15)*max(0.,daub.r-.03)*sun*light*dawn*.64;
         colour+=vec3(.035,.05,.096)*smoothstep(.09,.19,block.b-daub.r)*body;
+        #ifdef WHAMPOA
+        vec3 lit=texture(spill,(world.xzy+vec3(24.5,10.5,.5))/vec3(48.,240.,16.)).rgb;
+        lit*=1.-smoothstep(20.,24.,abs(world.x));
+        #else
         vec3 lit=texture(spill,(world.xzy+vec3(48.25,10.25,.25))/vec3(96.,20.,16.)).rgb;
+        #endif
         colour+=lit*(.64+paint*.42)*(1.-smoothstep(13.,16.,world.y));
         float pool=pow(.5+.5*sin(world.x*.79+3.*sign(world.z)),3.);
         colour+=vec3(.11,.031,.018)*pool*(1.-smoothstep(1.,8.,world.y));
         colour*=.82+.18*smoothstep(.0,.49,world.y);
-        colour=mix(colour,paint*(1.+max(0.,dye.w-.83)*.85)+.045*paint*brushwork,min(1.,dye.w));
-        colour+=paint*daub*.12*min(1.,dye.w)*(1.-softened);
+        colour=mix(colour,paint*(1.+max(0.,dye.w-.83)*.85)+.045*paint*brushwork,clamp(dye.w,0.,1.));
+        colour+=paint*daub*.12*clamp(dye.w,0.,1.)*(1.-softened);
         if(world.y>.25){
           float retain = smoothstep(.42,1.15,dye.w)*(1.-smoothstep(41.,46.,projected));
           float bulk = smoothstep(2.6,5.4,abs(world.z+.8));
@@ -189,13 +222,24 @@ export async function renderer(canvas, atlas, geometries, lights) {
           if(up>.7 && world.y>44.)limit=.54;
           float merge = simplify*limit*(1.-.51*retain);
           if(world.y>44. && up>.7)merge*=.37;
+          #ifdef WHAMPOA
+          // Preserve the real light and shade on the wider avenue as fine window detail recedes.
+          vec3 mass = mix(vec3(.27,.24,.36),vec3(.83,.51,.44),.68*sun*light*dawn+.19*sky.r);
+          colour=mix(colour,vec3(.8,.65,.74),.105*dawn*smoothstep(19.,48.,world.y));
+          colour=mix(colour,mass+.06*block,simplify*.54*(1.-smoothstep(.35,.95,dye.w)));
+          if (dye.w<0.) {
+            float glint=pow(1.-abs(dot(n,normalize(eye-world))),2.);
+            colour+=vec3(.14,.30,.35)*(.12+glint)*(.75+.43*sin(world.y*.8+world.z*.07));
+          }
+        #else
           colour=mix(colour,wash(world,block),merge);
+        #endif
         }
         gl_FragColor=vec4(mist(haze(colour,d),world),1.);
       }`,
   })
   for (const geo of geometries) scene.add(new T.Mesh(geo, walls))
-  Object.assign(uniforms, castSun(gl, scene))
+  Object.assign(uniforms, castSun(gl, scene, district))
   const detail = []
   for (const obj of scene.children) {
     if (/ · windows$| · glazing$| · hardware$| · service stacks$/.test(obj.geometry.name)) {
@@ -220,11 +264,32 @@ export async function renderer(canvas, atlas, geometries, lights) {
       float f=smoothstep(-.03,.82,ray.y);
       vec3 sky=mix(vec3(.96,.45,.39),vec3(.19,.2,.42),f);
       sky=mix(sky,mix(vec3(1.26,.64,.29),vec3(.44,.55,.86),f),dawn);
-      sky+=.21*pow(max(ray.x,0.),5.)+texture2D(brush,ray.xy*vec2(1.3,5.)).rrr*.105;
+      #ifdef WHAMPOA
+      // A hand-coloured skyline at infinity, beyond the surveyed building cutout.
+      float a=atan(ray.x,ray.z)*.159155;
+      float h=ray.y/max(.1,length(ray.xz));
+      vec3 cloud=mix(vec3(.28,.27,.44),vec3(1.02,.768,.75),dawn);
+      float vapour=texture2D(brush,vec2(a*5.,h*.6)).g;
+      sky=mix(sky,cloud,.51*(1.-smoothstep(.04,.55,h))+.16*vapour);
+      for(int i=0;i<3;i++){
+        float depth=float(i);
+        float u=a*(91.+33.*depth)+depth*8.2;
+        float q=fract(u),id=floor(u);
+        float seed=fract(sin(id*37.+depth)*312.2);
+        float high=.035+.34*seed/(1.+depth*.8);
+        high+=.023*step(.18,q)*step(q,.72);
+        float silhouette=(1.-smoothstep(high-.003,high,h))*step(.06,q);
+        float shade=.32+.18*depth+.18*step(.77,q)+.035*step(.6,fract(h*135.));
+        vec3 tint=mix(cloud,vec3(.39,.29,.46),shade);
+        sky=mix(sky,tint,silhouette*(.64-.18*smoothstep(.18,.44,h)));
+      }
+      #endif
+      sky+=.21*pow(max(${district ? 'dot(ray.xz,vec2(-.747,.665))' : 'ray.x'},0.),5.)+texture2D(brush,ray.xy*vec2(1.3,5.)).rrr*.105;
       gl_FragColor=vec4(sky,1.);
     }`,
     }),
   )
+  if (district) sky.position.z = 110
   scene.add(sky)
   const road = new Reflector(new T.PlaneGeometry(500, 500), {
     textureWidth: mobile ? 512 : 1024,
@@ -264,6 +329,15 @@ export async function renderer(canvas, atlas, geometries, lights) {
         vec3 asphalt=vec3(.095,.073,.146)+.065*a.r+.058*b.b+.08*c.g+knife*.105;
         float f=pow(1.-abs(normalize(cameraPosition-world).y),3.);
         vec3 col=mix(asphalt,img*(.94+.53*wet),.076+f*.125+wet*.265);
+        #ifdef WHAMPOA
+        col=mix(col,asphalt*.84+.02,.19+.15*smoothstep(28.,100.,distance(world,cameraPosition)));
+        col*=.69+.31*smoothstep(.0,.62,abs(abs(world.x)-10.54));
+        for(int i=0;i<4;i++){
+          vec2 car=i==0?vec2(-7.7,141.):i==1?vec2(6.,84.):i==2?vec2(-4.,45.):vec2(8.2,110.);
+          vec2 size=i==3?vec2(1.68,6.4):vec2(1.3,2.7);
+          col*=.28+.72*smoothstep(.7,1.26,length((world.xz-car)/size));
+        }
+        #else
         float outside=smoothstep(6.,10.,abs(world.z+.7))+smoothstep(39.,47.,abs(world.x));
         col=mix(col,vec3(.183,.157,.208)+.07*a.r+.04*c.g,min(1.,outside)*.87);
         col*=.62+.38*smoothstep(.0,.66,abs(abs(world.z+.76)-4.));
@@ -271,6 +345,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
           vec2 car=i==0?vec2(-12.,1.61):i==1?vec2(18.,-3.08):vec2(29.,1.74);
           col*=.31+.69*smoothstep(.76,1.3,length((world.xz-car)/vec2(2.8,1.43)));
         }
+        #endif
         float sun=directSun(world,vec3(0,1,0))*dawn;
         col+=vec3(.29,.125,.05)*(1.-wet*.53)*sun;
         gl_FragColor=vec4(mist(haze(col,distance(cameraPosition,world)),world),1.);
@@ -286,6 +361,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
   road.material.uniforms.brush = uniforms.brush
   road.material.uniforms.dawn = uniforms.dawn
   road.rotation.x = -Math.PI / 2
+  if (district) road.position.z = 110
   scene.add(road)
   const rt = new T.WebGLRenderTarget(2, 2, {
     type: mobile || !gl.extensions.has('EXT_color_buffer_float') ? T.UnsignedByteType : T.HalfFloatType,
@@ -370,6 +446,7 @@ export async function renderer(canvas, atlas, geometries, lights) {
   function draw() {
     // Enclosed floors have no sightline onto the street.
     const enclosed =
+      !district &&
       camera.position.z < -14 &&
       camera.position.z > -20 &&
       camera.position.x > -11.5 &&
@@ -388,6 +465,6 @@ export async function renderer(canvas, atlas, geometries, lights) {
   }
   const interior = new T.Group()
   scene.add(interior)
-  uniforms.story.value = true
+  uniforms.story.value = !district
   return { awake: pass.uniforms.awake, draw, camera, resize, dawn: uniforms.dawn, interior }
 }

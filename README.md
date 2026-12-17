@@ -1,10 +1,18 @@
-# 九龍未明 · 美安街
+# 九龍未明 · 美安街与黄埔花园
 
 [打开公开试玩版](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) · [南窗视角](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=7) · [English](#english)
 
 清晨六点十七分，美安旅馆 507。阿晴来港一年，靠替小店画悬空涂鸦接活。台灯下，斗鱼的草稿和成稿并排钉着，旁边还有一张没收齐尾款的单子。沿着晾画绳望向街对面，可以看到另一间相同的 507。
 
 ![美安旅馆 507](docs/room.jpg)
+
+## 黄埔花园
+
+[走进红磡道](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) · [近看灯箱](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=6) · [从天桥看街景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=2) · [建模与资料来源](docs/whampoa.md)
+
+![清晨的红磡道](docs/whampoa.jpg)
+
+点「天橋入口」，向前上楼梯，从天桥横过马路。美安街和黄埔花园可以在街区漫游菜单切换。街区之间的道路、黄埔室内和追逐剧情暂未开放。
 
 ## 窗边的两个人
 
@@ -146,6 +154,8 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 [Explore Room 507](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site) in a fictional hotel on Mei On Street, Kowloon. Two facing windows share the same room design. Visit a struggling graffiti artist’s desk, open the door, then walk down the stairs or use the assisted descent. Drag to look, use WASD or the touch joystick to move, and press E or tap the action button to open doors. Tap a door to toggle it or use C to close it. The [hotel entrance](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=entry) is next to the electrical shop. All four doors on the route work in both directions, and the stairs lead back to 507. The [fifth-floor corridor](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=corridor) connects rooms 501–508. Only 507 has an accessible interior. Inspect the [window idle](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=figure) or rotate [Ah Ching’s portrait](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?look=artist). The wake-up sequence shows her hands. Story triggers are still in development. [Street mode](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?view=1) retains eight camera views and two lighting conditions. The offline GLB export covers the exterior only.
 
 ## License
+
+[Explore Whampoa Garden](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) along Hung Hom Road. Walk across either of the two footbridges, inspect the shops or use nine camera views. Switch districts from the street menu.
 
 Original source code in src/, tools/ and index.html is available under the [MIT License](LICENSE). Geographic data, derived building and street data, and external dependencies retain their separate terms. See [data sources and attribution](docs/sources.md) before redistribution. Three.js is bundled under its [MIT license](https://github.com/mrdoob/three.js/blob/r180/LICENSE).
 

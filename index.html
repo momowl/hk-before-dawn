@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,"><title>九龍未明 · 美安街</title>
 <style>
+@media(max-width:520px){main>header nav{flex-wrap:wrap}main>header nav button{font-size:12px;padding:8px 7px;letter-spacing:0}}
 *{box-sizing:border-box}body{margin:0;background:#15172b;color:#fff9e9;font:13px/1.35 'PingFang HK',sans-serif;user-select:none}
 canvas{position:absolute;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 main{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#110e253e,transparent 18% 78%,#0d0b20a6);text-shadow:0 1px 7px #19122888}
@@ -72,11 +73,13 @@ body.play main{background:linear-gradient(#120b203f,transparent 19% 78%,#0f10234
 #alternate:hover,#shut:hover{background:#362840ed;color:#ffdfaf}
 @media(pointer:coarse),(max-width:900px){#actions{bottom:calc(4vh + 75px);min-width:108px}}
 @media(max-height:490px){#actions{gap:3px;bottom:72px}#actions button{padding:6px 10px}}
+@media(max-width:600px){body.whampoa #shots{display:grid;grid-template-columns:repeat(5,1fr);max-width:94vw;gap:3px}body.whampoa #shots button{font-size:13px;padding:8px 3px}body.whampoa #stick{bottom:calc(148px + env(safe-area-inset-bottom))}body.whampoa main>header nav{flex-wrap:wrap;gap:3px}body.whampoa main>header nav button{font-size:13px;padding:7px}}
+@media(max-height:490px){body.whampoa main>header h1{font-size:16px}body.whampoa main>header small{font-size:10px}body.whampoa #shots button{font-size:12px}}
 </style></head>
 <body>
 <main>
-<header><div><h1>九龍未明</h1><small>美安街 &nbsp; / &nbsp; MEI ON STREET · 街區漫遊</small></div>
-<nav><button id="restart">旅館入口</button><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
+<header><div><h1>九龍未明</h1><small id="districtName">美安街 &nbsp; / &nbsp; MEI ON STREET · 街區漫遊</small></div>
+<nav><button id="district">黃埔花園</button><button id="restart">旅館入口</button><button id="light">破曉</button><button id="roam">步行</button><button id="export">匯出 GLB</button><button id="hide" title="H">隱藏</button></nav></header>
 <div id="stick" aria-label="移動搖桿"><span></span></div><footer><nav id="shots"></nav><div id="tip">拖動環視　WASD 移動　Q / E 升降　H 隱藏介面</div></footer>
 <section id="story" hidden>
 <header><div><small>九龍未明　/　<span id="clock">06:17</span></small><b id="place">美安旅館　507</b></div>

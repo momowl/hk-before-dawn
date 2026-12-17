@@ -7,7 +7,11 @@ import { model } from './city.js'
 import { renderer } from './render.js'
 
 const $ = (s) => document.querySelector(s)
-const shots = [
+const query = new URLSearchParams(location.search)
+const district =
+  query.get('district') === 'whampoa' ||
+  (!query.has('district') && !query.has('look') && document.body.dataset.district === 'whampoa')
+let shots = [
   ['街口', [-30.5, 1.44, -1.98], [0, 7.35, 0.82], 66],
   ['騎樓', [2, 2.1, 2.3], [-14, 4.33, -4.8], 68],
   ['對窗', [-19, 14.3, -5.29], [-7, 12.6, 5.35], 69],
@@ -17,19 +21,49 @@ const shots = [
 const canvas = document.createElement('canvas')
 document.body.prepend(canvas)
 async function start() {
-  const { texture, rects } = atlas(),
-    { geo, lights, windows } = model(rects)
-  const { north, south } = windows
-  shots.push(['北窗', north.eye, south.eye, 28], ['南窗', south.eye, north.eye, 28])
-  shots.push(['相館', [-23.15, 2.37, -3.05], [-20.76, 2.48, -6.45], 54])
-  if (new URLSearchParams(location.search).has('check')) {
-    document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
+  const select = (next) => {
+    const target = new URL(location.href)
+    target.search = next ? '?district=whampoa' : '?district=meion&view=1'
+    location.assign(target)
   }
-  const engine = await renderer(canvas, texture, geo, lights)
+  $('#district').onclick = () => select(!district)
+  let texture, geo, lights, windows, walker
+  if (district) {
+    document.title = '九龍未明 · 黃埔花園'
+    $('#load').textContent = '正在走進黃埔花園 …'
+    document.body.classList.add('whampoa')
+    $('#districtName').textContent = '黃埔花園  /  WHAMPOA GARDEN · 街區漫遊'
+    $('#district').textContent = '美安街'
+    $('#restart').textContent = '天橋入口'
+    const area = await import('./whampoa/index.js')
+    walker = await import('./whampoa/walk.js')
+    shots = area.viewpoints
+    ;({ texture, geo, lights } = area.whampoa())
+  } else {
+    const atlasData = atlas()
+    texture = atlasData.texture
+    ;({ geo, lights, windows } = model(atlasData.rects))
+    const { north, south } = windows
+    shots.push(['北窗', north.eye, south.eye, 28], ['南窗', south.eye, north.eye, 28])
+    shots.push(['相館', [-23.15, 2.37, -3.05], [-20.76, 2.48, -6.45], 54])
+    if (new URLSearchParams(location.search).has('check')) {
+      document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
+    }
+  }
+  const engine = await renderer(canvas, texture, geo, lights, district)
   const { draw, camera, resize, dawn } = engine
   let game
   const playing = () => game?.enabled
-  $('#restart').onclick = () => enterHotel()
+  $('#restart').onclick = () => {
+    if (!district) return enterHotel()
+    pos.set(12.64, 1.82, 139)
+    camera.lookAt(12.64, 5.9, 123)
+    camera.fov = 66
+    zoom = 66
+    camera.updateProjectionMatrix()
+    buttons.forEach((b) => b.classList.remove('active'))
+    walking(true)
+  }
   const touch = matchMedia('(pointer:coarse)').matches
   const stick = $('#stick'),
     knob = stick.firstElementChild
@@ -66,7 +100,8 @@ async function start() {
   function walking(state) {
     walk = state
     $('#roam').textContent = walk ? '飛行' : '步行'
-    if (walk) {
+    if (walk && district) walker.placeWalker(pos)
+    else if (walk) {
       pos.y = 1.66
       pos.x = T.MathUtils.clamp(pos.x, -40, 43)
       pos.z = T.MathUtils.clamp(pos.z, -5.1, 3.4)
@@ -112,7 +147,7 @@ async function start() {
       btn.textContent = '匯出中…'
       try {
         const { exportModel } = await import('./export.js')
-        await exportModel(geo, texture)
+        await exportModel(geo, texture, district)
       } finally {
         btn.disabled = false
         btn.textContent = '匯出 GLB'
@@ -122,7 +157,8 @@ async function start() {
     canvas.setPointerCapture(e.pointerId)
     press = pointer = [e.clientX, e.clientY]
   }
-  const nearHotel = () => Math.abs(pos.x - gate.x) < 1.33 && pos.z < -4.28 && pos.z > -5.4 && pos.y < 2.3
+  const nearHotel = () =>
+    !district && Math.abs(pos.x - gate.x) < 1.33 && pos.z < -4.28 && pos.z > -5.4 && pos.y < 2.3
   canvas.onpointerup = canvas.onpointercancel = (e) => {
     if (e.type === 'pointerup' && press) {
       if (!playing() && nearHotel()) enterHotel(true)
@@ -167,7 +203,7 @@ async function start() {
       }
       return
     }
-    if ('12345678'.includes(e.key)) view(Number(e.key) - 1)
+    if (/^[1-9]$/.test(e.key) && Number(e.key) <= shots.length) view(Number(e.key) - 1)
     if (e.code === 'KeyH') hide()
     if (e.code === 'KeyF') walking(!walk)
     if (e.code === 'KeyL') $('#light').click()
@@ -205,7 +241,8 @@ async function start() {
       const old = pos.clone()
       pos.addScaledVector(direction, dt * (keys.has('ShiftLeft') ? 10 : 3.5))
       pos.y = T.MathUtils.clamp(pos.y, 0.46, 175)
-      if (walk) {
+      if (walk && district) walker.moveWalker(pos, old)
+      else if (walk) {
         pos.x = T.MathUtils.clamp(pos.x, -41.5, 45)
         pos.z = T.MathUtils.clamp(pos.z, -4.9, 3.36)
         for (const [x, z] of [
@@ -224,7 +261,6 @@ async function start() {
     }
     requestAnimationFrame(animate)
   }
-  const query = new URLSearchParams(location.search)
   function showHotel(enabled) {
     game.enabled = enabled
     $('main').hidden = false
@@ -246,12 +282,12 @@ async function start() {
     buttons.forEach((b) => b.classList.remove('active'))
     walking(true)
   }
-  game = await chapter(engine, street)
-  const exterior = query.has('view') || query.has('check') || query.has('clean')
-  showHotel(!exterior)
+  if (!district) game = await chapter(engine, street)
+  const exterior = district || query.has('view') || query.has('check') || query.has('clean')
+  if (!district) showHotel(!exterior)
   if (exterior) {
     view(T.MathUtils.clamp((Number(query.get('view')) || 1) - 1, 0, shots.length - 1))
-    if (touch && !query.has('view')) walking(true)
+    if ((touch && !query.has('view')) || (district && !query.has('view'))) walking(true)
     if (query.has('clean')) hide()
   }
   draw()

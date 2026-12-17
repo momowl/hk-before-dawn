@@ -190,3 +190,5 @@ console.log('Hotel directory, locked rooms, guest corridor and stair thresholds 
 }
 
 await import('./check-neck.mjs')
+
+await import('./check-whampoa.mjs')

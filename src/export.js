@@ -1,8 +1,8 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-export async function exportModel(geo, texture) {
+export async function exportModel(geo, texture, district = false) {
   const group = new T.Group()
-  group.name = 'Mei On Street'
+  group.name = district ? 'Whampoa Garden' : 'Mei On Street'
   group.userData = {
     unit: 'metre',
     sources:
@@ -38,12 +38,13 @@ export async function exportModel(geo, texture) {
   )
   floor.name = 'Asphalt'
   floor.rotation.x = -Math.PI / 2
+  if (district) floor.position.z = 110
   group.add(floor)
   const data = await new GLTFExporter().parseAsync(group, { binary: true })
   const url = URL.createObjectURL(new Blob([data], { type: 'model/gltf-binary' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = 'Mei-On-Street.glb'
+  a.download = district ? 'Whampoa-Garden.glb' : 'Mei-On-Street.glb'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
