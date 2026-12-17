@@ -136,14 +136,29 @@ console.log('Hotel directory, locked rooms, guest corridor and stair thresholds 
     range = Math.max(range, position.getX(5) - left)
   }
   assert(range > 1)
+  const { measure } = await import('./balance.mjs')
+  const balance = measure()
+  // These are staging tolerances for this character in this specific pose.
+  // A supported stance should not pitch forward as he shifts to the other shoe.
+  const ahead = []
   const base = support()
   for (let i = 0; i < 480; i++) {
     base.place(beat(i / 24))
+    const projection = balance(i / 24)
+    assert(projection.f > 0 && projection.f < 1)
+    assert(projection.ahead > 1.5 && projection.ahead < 5)
+    ahead.push(projection.ahead)
     for (const leg of base.legs) {
       assert(Math.abs(leg.knee.distanceTo(leg.ankle) - 3.56) < 1e-6)
       assert(Math.abs(leg.knee.distanceTo(leg.hip) - 3.86) < 1e-6)
     }
   }
+  assert(Math.max(...ahead) - Math.min(...ahead) < 1)
+  console.log(
+    'Projected COM ahead of ankle line (cm)',
+    Math.min(...ahead).toFixed(2),
+    Math.max(...ahead).toFixed(2),
+  )
   for (const t of [0, 6, 9.4]) {
     const b = beat(t)
     base.place(b)

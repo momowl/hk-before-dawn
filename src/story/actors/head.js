@@ -180,6 +180,29 @@ function features(g, kit) {
     '974639',
   )
   oval([-0.421, 6.829, zAt(-0.421, 6.829)], [0.012, 0.012, 0.009], '502938')
+  // Project a tapering crease onto each side of the actual jaw.
+  // The stroke shares the skull transform, just like the edge it traces.
+  for (const s of [-1, 1]) {
+    const path = []
+    ray.ray.direction.set(-s, 0, 0)
+    for (const [y, z] of [
+      [6.515, 0.407],
+      [6.443, 0.419],
+      [6.389, 0.435],
+      [6.347, 0.474],
+      [6.297, 0.553],
+      [6.239, 0.649],
+      [6.144, 0.802],
+      [6.057, 0.947],
+      [5.989, 1.061],
+    ]) {
+      ray.ray.origin.set(1.3 * s, y, z)
+      const hit = ray.intersectObject(mesh, false)[0]
+      if (hit) path.push([hit.point.x + 0.003 * s, y, z])
+    }
+    if (path.length > 2)
+      stroke(path, [0.001, 0.005, 0.009, 0.008, 0.006, 0.004, 0.001], '643640', 0.48, [s, 0, 0])
+  }
   mesh.material.dispose()
   return eyes
 }
@@ -196,8 +219,8 @@ function shapeNeck(p, x, y, z) {
   const toBody = 1 - T.MathUtils.smoothstep(y, limit - 0.324, limit)
   const base = T.MathUtils.smoothstep(h, 0.06, 1.12)
   const throat = Math.max(0, cs) ** 4
-  const neckWidth = 0.42 + 0.052 * base
-  const neckDepth = 0.433 + 0.066 * base
+  const neckWidth = 0.493 + 0.019 * base
+  const neckDepth = 0.501 + 0.031 * base
   const lowerZ =
     0.007 +
     0.091 * (y - 5.65) -
@@ -349,6 +372,47 @@ function smoothJaw(geometry) {
   }
 }
 
+// Preserve the forward chin. Carve a hollow under it, at the transition
+// to the throat. Across each cheek, turn the jaw up towards the ear.
+function mandible(g, colour, sample) {
+  const p = g.attributes.position
+  const { smoothstep } = T.MathUtils
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    if (y < 5.32 || y > 6.56 || z < 0.12 || z > 1.29) continue
+    const throat =
+      smoothstep(y, 5.32, 5.716) *
+      (1 - smoothstep(y, 5.815, 6.017)) *
+      smoothstep(z, 0.195, 0.522) *
+      (1 - smoothstep(z, 0.695, 1.113)) *
+      (1 - smoothstep(Math.abs(x), 0.09, 0.355))
+    const shelf = throat * smoothstep(z, 0.536, 0.804)
+    // The ascending branch turns just beneath the lobe, then the lower
+    // border descends diagonally towards the unchanged chin.
+    const back = z - 0.43 + (y - 6.376) * 0.187
+    const height = y - 6.376 + (z - 0.43) * 0.614
+    const edge = Math.min(back, height)
+    const side =
+      smoothstep(Math.abs(x), 0.093, 0.312) *
+      (1 - smoothstep(y, 6.389, 6.551)) *
+      (1 - smoothstep(z, 0.738, 1.204))
+    const plane = side * smoothstep(edge, -0.123, 0.02) * (1 - smoothstep(edge, 0.021, 0.238))
+    p.setXYZ(i, x + Math.sign(x) * 0.023 * plane, y + 0.11 * shelf, z - 0.086 * throat)
+    const shade =
+      0.201 * side * smoothstep(edge, -0.173, -0.073) * (1 - smoothstep(edge, -0.035, 0.027)) +
+      0.102 * shelf
+    for (let k = 0; k < 3; k++) colour[3 * i + k] *= 1 - shade
+  }
+  // The ramus follows the skull. Only the neck blends to the collar.
+  for (const point of sample) {
+    const y = p.getY(point.i),
+      z = p.getZ(point.i)
+    point.w *= 1 - smoothstep(y + 0.614 * (z - 0.43), 6.097, 6.331) * smoothstep(z, 0.17, 0.376)
+  }
+}
+
 export function head(data, parent, material) {
   const joint = new T.Group(),
     node = new T.Group()
@@ -402,6 +466,7 @@ export function head(data, parent, material) {
     colour[3 * i + 2] *= 1 - 0.152 * shade
   }
   smoothJaw(g)
+  mandible(g, colour, sample)
   g.computeVertexNormals()
   g.setAttribute('dye', new T.BufferAttribute(colour, 3))
   kit.add(g)

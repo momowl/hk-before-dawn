@@ -8,13 +8,98 @@ const ink = '151628',
   seam = 'aab9c9',
   red = '823040',
   amber = 'ccb291'
-function shirt({ rings, stroke, oval, block, add }) {
+// Open strips, in contrast to the closed waist and sleeve rings. The two
+// boundaries are independent, so the facing can turn out over the collar
+// stand and come to a point without ever spanning the throat.
+function cloth(add, side, inner, outer, colour, bow = 0) {
+  const curve = (points) => new T.CatmullRomCurve3(points.map((a) => new T.Vector3(...a)))
+  const top = curve(inner),
+    hem = curve(outer)
+  const rows = 5,
+    cols = 28,
+    points = [],
+    index = []
+  for (let i = 0; i <= cols; i++) {
+    const u = i / cols,
+      a = top.getPoint(u),
+      b = hem.getPoint(u)
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows
+      const p = a.clone().lerp(b, v)
+      const lift = bow * Math.sin(Math.PI * v)
+      points.push(side * (p.x + lift * Math.sin(Math.PI * u)), p.y, p.z + lift * Math.cos(Math.PI * u))
+      if (i === cols || j === rows) continue
+      const l = i * (rows + 1) + j,
+        r = l + rows + 1
+      index.push(l, l + 1, r, l + 1, r + 1, r)
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  g.setIndex(side < 0 ? index.reverse() : index)
+  add(g, colour)
+}
+function collar({ add, stroke }, s) {
+  const front = s === 1
+  const roll = [
+    [0.284, 14.154, 0.698],
+    [0.496, 14.234, 0.468],
+    [0.571, 14.283, 0.136],
+    [0.595, 14.318, -0.22],
+    [0.405, 14.341, -0.494],
+    [0, 14.348, -0.606],
+  ]
+  const bottom = [
+    [0.114, 13.547, 0.972],
+    [0.444, 13.836, 0.607],
+    [0.736, 13.961, 0.155],
+    [0.698, 13.966, -0.259],
+    [0.433, 13.951, -0.531],
+    [0, 13.943, -0.637],
+  ]
+  const tip = [0.429, front ? 13.356 : 13.419, 1.104]
+  const leaf = [
+    tip,
+    [0.726, 13.661, 0.842],
+    [0.877, 13.834, 0.438],
+    [0.825, 13.883, -0.246],
+    [0.531, 13.857, -0.572],
+    [0, 13.86, -0.726],
+  ]
+  const mirror = (points) => points.map(([x, y, z]) => [s * x, y, z])
+  cloth(add, s, roll, bottom, '586180', -0.026)
+  // Narrow band visible below the roll, and silk coming up behind the knot.
+  stroke(mirror([bottom[0], [0.192, 13.766, 0.86], roll[0]]), [0.029, 0.033, 0.011], '798597', 0.6)
+  stroke(
+    mirror([
+      [0.061, 13.497, 1.046],
+      [0.206, 13.647, 0.986],
+      [0.339, 13.799, 0.811],
+      [0.474, 13.945, 0.591],
+    ]),
+    [0.107, 0.092, 0.075, 0.045],
+    '65223a',
+    0.38,
+  )
+  cloth(add, s, roll, leaf, front ? 'd0d7da' : 'bcceda', 0.058)
+  const inner = leaf.map(([x, y, z], i) => [x * 0.967, y - 0.016, z * 0.958])
+  cloth(add, s, leaf, inner, '475272')
+  const edge = [roll[0], [0.328, 13.971, 0.841], [0.375, 13.701, 0.993], tip]
+  stroke(mirror(edge), [0.012, 0.015, 0.012, 0.007], '52617b')
+  stroke(mirror(roll), 0.012, 'd6dedc')
+  stroke(mirror(leaf.slice(0, 4)), [0.011, 0.009, 0.006, 0.002], '454768')
+  const seam = leaf.map(([x, y, z], i) => [x * 0.945 + roll[i][0] * 0.055, y + 0.032, z * 0.98 + 0.021])
+  stroke(mirror(seam), [0.003, 0.006, 0.005, 0.003], '91a3b5', 0.54)
+}
+
+function shirt(kit) {
+  const { rings, stroke, oval, block, add } = kit
   const blue = '9fb6c7',
     fold = '657793',
     lit = 'd6d9dc',
     shadow = '404861'
   // Pressed cotton, tapered from shoulder to tucked waist.
-  rings(
+  const cotton = rings(
     [
       [8.585, 1.361, 0.839],
       [8.999, 1.441, 0.902],
@@ -45,25 +130,30 @@ function shirt({ rings, stroke, oval, block, add }) {
   block([0, 8.991, 0.985], [0.468, 0.313, 0.093], amber)
   block([0, 8.991, 1.038], [0.386, 0.223, 0.039], '332732')
   block([0.109, 8.992, 1.064], [0.217, 0.042, 0.029], amber)
-  // The neck and visible skin inside the shirt belong to the head mesh.
-  const collarBand = rings(
-    [
-      [13.762, 0.771, 0.657],
-      [14.164, 0.807, 0.74],
-      [14.487, 0.74, 0.661],
-      [14.507, 0.707, 0.581],
-      [14.442, 0.564, 0.507],
-    ],
-    blue,
-  )
-  // Leave a V at the front where the collar opens over the neck.
-  const ind = collarBand.index.array
-  collarBand.setIndex(
-    Array.from(ind).filter((_, i) => {
-      const strip = Math.floor(i / 6) % 36
-      return strip >= 3 && strip < 33
+  // Separate the last three rows at centre front. The cut continues
+  // through the shirt so the neck is visible between the open leaves.
+  const vertices = cotton.attributes.position
+  const index = Array.from(cotton.index.array)
+  cotton.setIndex(
+    index.filter((_, i) => {
+      const quad = Math.floor(i / 6)
+      return quad < 9 * 36 || (quad % 36 !== 0 && quad % 36 !== 35)
     }),
   )
+  for (const s of [-1, 1]) {
+    const at = (row) => 36 * row + (s > 0 ? 1 : 35)
+    vertices.setXYZ(at(10), s * 0.061, 13.52, 0.875)
+    vertices.setXYZ(at(11), s * 0.184, 13.788, 0.796)
+    vertices.setXYZ(at(12), s * 0.293, 14.109, 0.596)
+    const a = 36 * 9,
+      b = at(9),
+      c = at(10)
+    const fill = s > 0 ? [a, b, c] : [a, c, b]
+    const indices = cotton.index.array
+    cotton.setIndex([...indices, ...fill])
+    collar(kit, s)
+  }
+  cotton.computeVertexNormals()
   function panel(points, colour) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3))
@@ -90,44 +180,9 @@ function shirt({ rings, stroke, oval, block, add }) {
   for (const s of [-1, 1]) {
     const side = (path) => path.map(([x, y, z]) => [s * x, y, z])
     const line = (path, ...args) => stroke(side(path), ...args)
-    const collar = side([
-      [0.314, 14.456, 0.764],
-      [0.742, 14.466, 0.364],
-      [1.011, 13.9, 0.584],
-      [0.623, 13.396, 1.085],
-    ])
-    panel(collar, s === 1 ? lit : 'c5cfd9')
-    panel(
-      side([
-        [0.313, 14.452, 0.764],
-        [0.623, 13.396, 1.085],
-        [0.201, 13.526, 1.045],
-        [0.083, 13.661, 1.015],
-      ]),
-      s === 1 ? 'bbc8d5' : blue,
-    )
-    stroke(collar, [0.016, 0.021, 0.02, 0.011], fold)
     line(
       [
-        [0.309, 14.464, 0.772],
-        [0.105, 13.648, 1.031],
-        [0.62, 13.398, 1.091],
-      ],
-      [0.021, 0.024, 0.014],
-      shadow,
-    )
-    line(
-      [
-        [0.614, 13.404, 1.096],
-        [0.938, 13.87, 0.638],
-        [0.722, 14.366, 0.41],
-      ],
-      0.013,
-      lit,
-    )
-    line(
-      [
-        [0.963, 13.942, 0.53],
+        [0.829, 13.824, 0.459],
         [1.431, 13.716, 0.522],
         [1.896, 13.35, 0.395],
       ],

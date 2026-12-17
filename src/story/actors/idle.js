@@ -101,7 +101,7 @@ export function support() {
     centre,
     place(b) {
       const w = b.weight
-      centre.set(0.04 + 0.838 * w, 0, 0.107 + 0.415 * w - 0.194 * b.lean)
+      centre.set(0.04 + 0.838 * w, 0, 0.312 + 0.241 * w - 0.136 * b.lean)
       tilt.set(-0.032, -0.138 + 0.035 * w, 0.132 * w)
       hip.makeRotationFromEuler(tilt).setPosition(centre).multiply(pivot)
       const a = legs[0].extent(hip),
@@ -193,7 +193,7 @@ export function stance(legs, shirt, head) {
   const pivot = new T.Matrix4().makeTranslation(0, -12.83, 0)
   // The head turns near the base of the skull. The lower neck remains
   // anchored to the shirt even when he looks down at the street.
-  const skull = new T.Vector3(0, 15.516, 0.066)
+  const skull = new T.Vector3(0, 15.516, -0.011)
   const offset = new T.Vector3(0, 0.976, 0.061),
     shift = new T.Vector3()
   return (seconds) => {
@@ -204,9 +204,9 @@ export function stance(legs, shirt, head) {
     spine.position.copy(base.centre)
     spine.position.x -= w * 0.121 + 0.036 * b.follow
     spine.position.y += 12.83 - hipLevel + lift - 0.041 * b.lean
-    spine.position.z += -0.175 + 0.304 * b.lean + 0.027 * b.breath
+    spine.position.z += -0.076 + 0.264 * b.lean + 0.019 * b.breath
     spine.rotation.set(
-      0.032 + 0.05 * b.lean - 0.006 * b.breath,
+      0.013 + 0.05 * b.lean - 0.006 * b.breath,
       -0.139 + 0.103 * b.follow + 0.028 * w + 0.01 * b.breath,
       -0.038 * w + 0.014 * b.sigh - 0.014 * b.follow,
       'YXZ',
