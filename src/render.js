@@ -3,6 +3,7 @@ import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { castSun, pigment, sunlight } from './paint.js'
 import { paint } from './art.js'
+import { projections, projectionShader } from './projections.js'
 
 // Store local spill on a half-metre 3D grid. Its coordinates never follow the camera.
 function spillTexture(lights, district) {
@@ -53,11 +54,13 @@ vec3 haze(vec3 c,float d){
     float wisp = texture2D(brush, world.xz*.006+world.y*.002).r;
     float bank=smoothstep(43.,107.,world.y+19.*wisp)*smoothstep(65.,195.,d);
     fog=mix(fog,vec3(.91,.77,.8),.22*dawn+.52*bank);
-    c=mix(c,fog,.72*bank);
+    // A cooler veil on the far blocks separates the phosphors from the sunrise.
+    fog=mix(fog,vec3(.78,.79,.86),dawn*.41*smoothstep(68.,185.,d));
+    c=mix(c,fog,.66*bank);
   #endif
   return mix(c,fog,1.-exp(-max(0.,d-6.)*air));
 }`
-export async function renderer(canvas, atlas, geometries, lights, district = false) {
+export async function renderer(canvas, atlas, geometries, lights, district = false, beacon) {
   const atmosphere = (district ? '#define WHAMPOA 1\n' : '') + airShader
   const mobile = matchMedia('(pointer:coarse)').matches
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
@@ -86,6 +89,12 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
     brush: { value: paint() },
     dawn: { value: 1 },
   }
+  Object.assign(uniforms, {
+    lightMapCity: { value: projections(mobile, district) },
+    tideCentre: { value: new T.Vector3() },
+    tideAngle: { value: new T.Vector2() },
+    lightTime: { value: 0 },
+  })
   const walls = new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms,
@@ -95,12 +104,15 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
       varying vec3 world,face;
       varying vec2 st;
       void main(){
-        dye=ink;st=uv;world=position;face=normal;
+        dye=ink;st=uv;
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        face=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:
       atmosphere +
       sunlight +
+      projectionShader +
       `
       precision highp sampler3D;
       uniform sampler3D visibilityMap,spill;
@@ -235,6 +247,7 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
           colour=mix(colour,wash(world,block),merge);
         #endif
         }
+        colour=illuminate(world,n,d,colour);
         gl_FragColor=vec4(mist(haze(colour,d),world),1.);
       }`,
   })
@@ -247,6 +260,21 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
       obj.geometry = cell.draw
       detail.push(cell)
     }
+  }
+  // Keep the moving light out of the static sun bake. The mirror camera
+  // renders the same transform as the street camera, including the light haze.
+  let moveBeacon
+  if (beacon) {
+    const frame = new T.Mesh(beacon.geometry, walls)
+    frame.add(beacon.glow())
+    scene.add(frame)
+    moveBeacon = (t) => {
+      beacon.pose(frame, t)
+      uniforms.tideCentre.value.copy(frame.position)
+      uniforms.tideAngle.value.set(Math.cos(frame.rotation.z), Math.sin(frame.rotation.z))
+      uniforms.lightTime.value = t % beacon.period
+    }
+    moveBeacon(0)
   }
   const exterior = scene.children.slice()
   const sky = new T.Mesh(
@@ -281,6 +309,12 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
         float silhouette=(1.-smoothstep(high-.003,high,h))*step(.06,q);
         float shade=.32+.18*depth+.18*step(.77,q)+.035*step(.6,fract(h*135.));
         vec3 tint=mix(cloud,vec3(.39,.29,.46),shade);
+        // Faint broken signs on the far silhouettes, below the rooflines.
+        float storey=(high-h)*24.;
+        float edgeBar=1.-smoothstep(.019,.056,abs(q-.31));
+        float crown=(1.-smoothstep(.014,.056,abs(fract(storey)-.4)))*step(.18,q)*step(q,.77);
+        float neon=step(.4,seed)*step(.3,storey)*step(storey,2.8);
+        tint+=neon*(edgeBar+.48*crown)*mix(vec3(.21,.028,.069),vec3(.031,.14,.19),step(.73,seed));
         sky=mix(sky,tint,silhouette*(.64-.18*smoothstep(.18,.44,h)));
       }
       #endif
@@ -466,5 +500,13 @@ export async function renderer(canvas, atlas, geometries, lights, district = fal
   const interior = new T.Group()
   scene.add(interior)
   uniforms.story.value = !district
-  return { awake: pass.uniforms.awake, draw, camera, resize, dawn: uniforms.dawn, interior }
+  return {
+    moveBeacon,
+    awake: pass.uniforms.awake,
+    draw,
+    camera,
+    resize,
+    dawn: uniforms.dawn,
+    interior,
+  }
 }

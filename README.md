@@ -8,9 +8,11 @@
 
 ## 黄埔花园
 
-[走进红磡道](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) · [近看灯箱](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=6) · [从天桥看街景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=2) · [建模与资料来源](docs/whampoa.md)
+[走进红磡道](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) · [街铺](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=4) · [双鱼光墙](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=6) · [从天桥看街景](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa&view=2) · [建模与资料来源](docs/whampoa.md)
 
 ![清晨的红磡道](docs/whampoa.jpg)
+
+按 **6** 看「潮汐祭」的双鱼灯牌。矩形框贴着锦桃苑的两排凸窗旋转，邻楼和远处的海滨南岸也能看到同色光纹。按 **P** 暂停或继续。按 **4** 看「光島大戲院」「渡口」和「祥記鮮蝦雲吞麵」三间相邻的店面。
 
 点「天橋入口」，向前上楼梯，从天桥横过马路。美安街和黄埔花园可以在街区漫游菜单切换。街区之间的道路、黄埔室内和追逐剧情暂未开放。
 
@@ -116,7 +118,7 @@
 
 - **静态遮挡**　沿建筑高度栅格检测 16 个方位、3 个仰角斜率，另存两个方向的直射可见度。有效区域约 144 × 96 × 54 米。固定场景数据在 public/sky.bin 中。
 - **灯光与表面**　按灯箱位置在半米间距的三维网格中累加染色。窗光、污迹与笔触固定在世界或立面坐标。招牌及窗户共享一张程序绘制的 4096 像素方形图集。
-- **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
+- **相机相关效果**　视角改变后，镜像相机重新渲染路面的平面反射。用路面坐标打散倒影，再叠加空气透视、边缘墨色、溢光和颗粒。黄埔的双鱼和楼面光纹随时间更新。场景静止时跳过重复绘制。这是实时栅格化与近似光照，未用 Cycles 或 OptiX。
 - **外景 GLB**　共 26 个网格，426,041 个三角形。保留[旅馆底铺和门洞](src/hotel.js)、街景几何、分层、颜色、UV 和内嵌图集。可动门扇和室内陈设只在网页里加载。导入其他引擎时需要设置照明、湿路、发光与后处理。楼体与街景按场景层合批，单窗或单件道具在生成器中修改最方便。
 
 ![从天台高度俯看](docs/rooftop.jpg)
@@ -155,7 +157,7 @@ node tools/check.mjs .cache/Mei-On-Street.glb
 
 ## License
 
-[Explore Whampoa Garden](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) along Hung Hom Road. Walk across either of the two footbridges, inspect the shops or use nine camera views. Switch districts from the street menu.
+[Explore Whampoa Garden](https://kowloon-before-dawn.qingyingdeng546.chatgpt.site/?district=whampoa) along Hung Hom Road. Walk across either of the two footbridges, inspect the shops or use nine camera views. Press **6** for the rotating twin-fish sign on the facade, **P** to pause or resume it and **4** to see the shopfronts. Switch districts from the street menu.
 
 Original source code in src/, tools/ and index.html is available under the [MIT License](LICENSE). Geographic data, derived building and street data, and external dependencies retain their separate terms. See [data sources and attribution](docs/sources.md) before redistribution. Three.js is bundled under its [MIT license](https://github.com/mrdoob/three.js/blob/r180/LICENSE).
 

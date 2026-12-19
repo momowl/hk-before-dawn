@@ -36,7 +36,23 @@ try {
   assert.equal(await p.locator('#shots button').count(), 9)
   for (const key of process.argv.slice(2)) {
     if (key === 'phone') continue
-    if (key === 'export') {
+    if (key === 'motion') {
+      if (await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))
+        await p.keyboard.press('p')
+      await p.keyboard.press('6')
+      await p.keyboard.press('p')
+      const pause = p.locator('button[title="P"]')
+      assert.equal(await pause.innerText(), '啟動光牆')
+      await p.waitForTimeout(180)
+      const still = await p.screenshot()
+      await p.waitForTimeout(280)
+      assert(still.equals(await p.screenshot()), 'Paused sign must remain still')
+      await pause.click()
+      assert.equal(await pause.innerText(), '暫停光牆')
+      const a = await p.screenshot()
+      await p.waitForTimeout(570)
+      assert(!a.equals(await p.screenshot()), 'Sign must turn without camera input')
+    } else if (key === 'export') {
       const download = p.waitForEvent('download', { timeout: 120000 })
       await p.click('#export')
       await (await download).saveAs('exports/Whampoa-Garden.glb')

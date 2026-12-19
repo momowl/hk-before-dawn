@@ -1,78 +1,9 @@
 import { random } from '../art.js'
+import { newsBoxes, timetables, timetableX } from './plan.js'
+import { frontages } from './tenants.js'
+import { shopfront } from './shopfront.js'
 const steel = '353446',
   blue = '32616a'
-function shop(pen, lights, side, z, w, i) {
-  const { box, panel, p } = pen.frame(side * 15.54, z, 0, side)
-  const r = random(261 + i + Math.floor(z * 103))
-  const closed = i === 5 || i === 7 || i === 10
-  const c = i % 3 === 0 ? 'ffad6c' : i % 3 === 1 ? '83efea' : 'ff7598'
-  pen.layer('黃埔花園 · 商場')
-  box(0, 1.91, -0.83, w, 3.55, 1.6, steel)
-  box(0, 3.89, -0.7, w, 1.02, 2.92, '536879')
-  box(0, 3.51, 0.72, w, 0.17, 0.24, '293043')
-  box(0, 4.42, 0.16, w, 0.091, 1.38, 'cfc0ae')
-  box(0, 3.55, 0.86, w - 0.12, 0.056, 0.035, c, 0.96)
-  box(w * 0.5 - 0.15, 1.8, 0.07, 0.34, 3.47, 0.69, '8b8a8d')
-  if (closed) {
-    panel(0, 1.46, 0.055, w - 0.5, 2.64, 'c6c3ba', 's' + (i % 8))
-  } else {
-    const n = 4
-    for (let j = 0; j < n; j++) {
-      const x = ((j - 1.5) * (w - 0.5)) / n
-      panel(
-        x,
-        1.45,
-        0.041,
-        (w - 0.5) / n,
-        2.55,
-        j % 2 ? '48717b' : '587c85',
-        'w' + ((i * 3 + j) % 16),
-        -0.3,
-      )
-      box(x + (w - 0.5) / 8, 1.45, 0.072, 0.059, 2.65, 0.072, steel)
-      if (j === 0 || j === 3)
-        for (let k = 0; k < 3; k++) {
-          box(x, 0.454 + k * 0.435, 0.088, w * 0.196, 0.063, 0.074, '343240')
-          for (let m = 0; m < 5; m++) {
-            const a = x + (m - 2) * 0.147
-            box(
-              a,
-              0.63 + k * 0.435,
-              0.125,
-              0.116,
-              0.245 + r() * 0.08,
-              0.087,
-              ['ab6863', '68969a', 'd2a881', '6b7883'][Math.floor(r() * 4)],
-              0.28,
-            )
-          }
-        }
-      else box((j === 1 ? -1 : 1) * 0.106, 1.257, 0.152, 0.034, 0.413, 0.104, 'd1ae88')
-    }
-    box(0, 2.48, 0.222, w - 0.52, 0.044, 0.074, 'ffe8bf', 1.56)
-    box(0, 0.29, 0.104, w - 0.32, 0.23, 0.18, '132433')
-    lights.push([p(0, 2.57, 0.53), c, 4.25])
-  }
-  if (i === 3 || i === 4 || i === 8) {
-    const h = 2.62
-    for (let k = 0; k < 12; k++) {
-      const s = w / 12,
-        a = -w * 0.5 + k * s,
-        color = k % 2 ? 'cebda6' : i === 3 ? 'b14d4c' : '317778'
-      pen.quad(p(a, h, 0.23), p(a + s, h, 0.23), p(a + s, h - 0.35, 1.38), p(a, h - 0.35, 1.38), color)
-      panel(a + s / 2, h - 0.418, 1.38, s, 0.142, color)
-    }
-  }
-  box(0, 2.99, 0.256, w - 0.22, 0.94, 0.31, steel)
-  panel(0, 2.99, 0.422, w - 0.35, 0.836, 'ffffff', 'shop' + i, closed ? 0.38 : 1.01)
-  if (i % 4 === 0) {
-    box(w * 0.34, 2.94, 0.99, 0.175, 1.1, 1.46, blue)
-    for (let s of [-1, 1])
-      pen
-        .frame(side * 14.54, z + side * w * 0.34, s, 0)
-        .panel(0, 2.94, 0.095, 1.35, 1, 'ffffff', 'shop' + i, 0.87)
-  }
-}
 function lightbox(pen, x, z, u, v, w, h, id) {
   const { box, panel, p } = pen.frame(x, z, u, v)
   pen.layer('海港 · 立面燈箱')
@@ -133,20 +64,7 @@ function palm(pen, x, z, h, r) {
 }
 export function arcade(pen, lights) {
   streetscape(pen, lights)
-  let id = 0
-  for (let side of [-1, 1]) {
-    for (let [start, end, n] of [
-      [-6, 50, 9],
-      [74, 149, 12],
-      ...(side === 1 ? [[176, 198, 4]] : [[149, 198, 8]]),
-      [220, 263, 6],
-    ]) {
-      const w = (end - start) / n
-      for (let j = 0; j < n; j++)
-        shop(pen, lights, side, start + (j + 0.5) * w, w, (id++ * 5 + Math.floor(j / 4)) % 12)
-    }
-  }
-  lightbox(pen, -20.2, 112, 0.6, -0.8, 13, 16, 0)
+  for (const unit of frontages()) shopfront(pen, lights, unit)
   lightbox(pen, 20.7, 69, 0.8, 0.6, 10.3, 14, 1)
   lightbox(pen, -23.4, 213, -0.8, -0.6, 12, 14, 1)
   const r = random(422)
@@ -217,14 +135,7 @@ function streetscape(pen, lights) {
   shelter(pen, lights)
   pen.layer('街角 · 報箱與燈柱')
   const rand = random(1226)
-  for (const [s, z] of [
-    [-1, 81],
-    [-1, 97],
-    [1, 144],
-    [-1, 153],
-    [-1, 22],
-    [1, 47],
-  ]) {
+  for (const [s, z] of newsBoxes) {
     const { box, panel } = pen.frame(s * 14.68, z, 0, s)
     for (let j = 0; j < 2; j++) {
       box(j * 0.75, 0.64, 0, 0.66, 0.97, 0.53, j === 1 ? '536b6e' : '8c5352')
@@ -238,13 +149,8 @@ function streetscape(pen, lights) {
       box(x, 0.31 + j * 0.297, 0.07, 0.11, 0.286, 0.536, 'e2c095')
     }
   }
-  for (const [s, z] of [
-    [1, 180],
-    [-1, 92],
-    [-1, 173],
-    [1, 76],
-  ]) {
-    const { box, panel } = pen.frame(s * 14.98, z, 0, s)
+  for (const [s, z] of timetables) {
+    const { box, panel } = pen.frame(s * timetableX, z, 0, s)
     box(0, 1.68, 0.1, 1.14, 2.92, 0.65, '324852')
     box(0, 1.65, 0.454, 1, 2.61, 0.076, '17283c')
     panel(0, 2.028, 0.51, 0.93, 1.75, 'ffffff', 'lightbox' + Number(s > 0), 0.94)

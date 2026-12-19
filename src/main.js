@@ -27,7 +27,7 @@ async function start() {
     location.assign(target)
   }
   $('#district').onclick = () => select(!district)
-  let texture, geo, lights, windows, walker
+  let texture, geo, lights, windows, walker, beacon
   if (district) {
     document.title = '九龍未明 · 黃埔花園'
     $('#load').textContent = '正在走進黃埔花園 …'
@@ -38,7 +38,7 @@ async function start() {
     const area = await import('./whampoa/index.js')
     walker = await import('./whampoa/walk.js')
     shots = area.viewpoints
-    ;({ texture, geo, lights } = area.whampoa())
+    ;({ texture, geo, lights, beacon } = area.whampoa())
   } else {
     const atlasData = atlas()
     texture = atlasData.texture
@@ -50,7 +50,7 @@ async function start() {
       document.body.dataset.sight = JSON.stringify(checkViews(geo, windows))
     }
   }
-  const engine = await renderer(canvas, texture, geo, lights, district)
+  const engine = await renderer(canvas, texture, geo, lights, district, beacon)
   const { draw, camera, resize, dawn } = engine
   let game
   const playing = () => game?.enabled
@@ -115,13 +115,19 @@ async function start() {
     $('#shots').append(button)
     return button
   })
+  function shotFov(i) {
+    const [, , , fov, horizontal = 0] = shots[i]
+    const min =
+      2 * T.MathUtils.radToDeg(Math.atan(Math.tan(T.MathUtils.degToRad(horizontal / 2)) / camera.aspect))
+    return T.MathUtils.clamp(min, fov, 106)
+  }
   function view(i) {
-    const [, eye, target, fov] = shots[i]
+    const [, eye, target] = shots[i]
     walking(false)
     pos.set(...eye)
     camera.lookAt(...target)
-    zoom = fov
-    camera.fov = fov
+    zoom = shotFov(i)
+    camera.fov = zoom
     camera.updateProjectionMatrix()
     buttons.forEach((b, n) => b.classList.toggle('active', n === i))
     dirty = true
@@ -139,6 +145,22 @@ async function start() {
     $('#light').textContent = dawn.value ? '破曉' : '藍調'
     dirty = true
   }
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let clock = 0,
+    lastFrame = 0
+  const pause = document.createElement('button')
+  if (beacon) {
+    pause.title = 'P'
+    function label() {
+      pause.textContent = paused ? '啟動光牆' : '暫停光牆'
+    }
+    pause.onclick = () => {
+      paused = !paused
+      label()
+    }
+    label()
+    $('#light').after(pause)
+  }
   if (import.meta.env.MODE === 'public') $('#export').remove()
   else
     $('#export').onclick = async () => {
@@ -147,7 +169,7 @@ async function start() {
       btn.textContent = '匯出中…'
       try {
         const { exportModel } = await import('./export.js')
-        await exportModel(geo, texture, district)
+        await exportModel(geo, texture, district, beacon)
       } finally {
         btn.disabled = false
         btn.textContent = '匯出 GLB'
@@ -186,7 +208,7 @@ async function start() {
   canvas.onwheel = (e) => {
     e.preventDefault()
     if (playing() && !game.canLook()) return
-    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.044, playing() ? 5 : 23, 96)
+    camera.fov = T.MathUtils.clamp(camera.fov + e.deltaY * 0.044, playing() ? 5 : 23, Math.max(96, zoom))
     camera.updateProjectionMatrix()
     dirty = true
   }
@@ -205,6 +227,7 @@ async function start() {
     }
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= shots.length) view(Number(e.key) - 1)
     if (e.code === 'KeyH') hide()
+    if (beacon && e.code === 'KeyP') pause.click()
     if (e.code === 'KeyF') walking(!walk)
     if (e.code === 'KeyL') $('#light').click()
     if (e.code === 'KeyR') {
@@ -215,12 +238,25 @@ async function start() {
   }
   window.onkeyup = (e) => keys.delete(e.code)
   window.onblur = () => keys.clear()
+  document.addEventListener('visibilitychange', () => {
+    previous = performance.now()
+  })
   window.onresize = () => {
     resize()
+    const i = buttons.findIndex((b) => b.classList.contains('active'))
+    if (district && i >= 0 && shots[i][4]) {
+      const follow = camera.fov === zoom
+      zoom = shotFov(i)
+      if (follow) {
+        camera.fov = zoom
+        camera.updateProjectionMatrix()
+      }
+    }
     dirty = true
   }
   function animate(now) {
-    const dt = Math.min(0.075, (now - previous) / 1000)
+    const elapsed = Math.max(0, (now - previous) / 1000)
+    const dt = Math.min(0.075, elapsed)
     previous = now
     const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
     direction.set(axis('D', 'A') + joystick.x, walk ? 0 : axis('E', 'Q'), axis('S', 'W') + joystick.y)
@@ -254,6 +290,15 @@ async function start() {
         if (nearHotel()) enterHotel(true)
       }
       dirty = true
+    }
+    if (beacon && !paused && !document.hidden) {
+      // Use wall time, independent of the capped integration step for walking.
+      clock += elapsed
+      if (dirty || now - lastFrame >= 1000 / 30 - 1) {
+        engine.moveBeacon(clock)
+        lastFrame = now
+        dirty = true
+      }
     }
     if (dirty) {
       draw()

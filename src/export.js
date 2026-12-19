@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
-export async function exportModel(geo, texture, district = false) {
+export async function exportModel(geo, texture, district = false, beacon) {
   const group = new T.Group()
   group.name = district ? 'Whampoa Garden' : 'Mei On Street'
   group.userData = {
@@ -16,7 +16,8 @@ export async function exportModel(geo, texture, district = false) {
     roughness: 0.84,
     side: T.DoubleSide,
   })
-  for (const g of geo) {
+  const animations = []
+  for (const g of beacon ? [...geo, beacon.geometry] : geo) {
     const copy = new T.BufferGeometry()
     for (const key of ['position', 'uv', 'normal']) copy.setAttribute(key, g.attributes[key])
     copy.index = g.index
@@ -30,6 +31,11 @@ export async function exportModel(geo, texture, district = false) {
     copy.setAttribute('color', new T.BufferAttribute(colors, 3))
     const mesh = new T.Mesh(copy, mat)
     mesh.name = g.name
+    if (g === beacon?.geometry) {
+      mesh.material = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
+      beacon.pose(mesh, 0)
+      animations.push(beacon.clip(mesh))
+    }
     group.add(mesh)
   }
   const floor = new T.Mesh(
@@ -40,7 +46,7 @@ export async function exportModel(geo, texture, district = false) {
   floor.rotation.x = -Math.PI / 2
   if (district) floor.position.z = 110
   group.add(floor)
-  const data = await new GLTFExporter().parseAsync(group, { binary: true })
+  const data = await new GLTFExporter().parseAsync(group, { binary: true, animations })
   const url = URL.createObjectURL(new Blob([data], { type: 'model/gltf-binary' }))
   const a = document.createElement('a')
   a.href = url

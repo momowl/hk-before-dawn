@@ -74,7 +74,7 @@ export function builder(rects) {
     }
     return { p, panel, box, blade }
   }
-  function cable(a, b, r, sag = 0, col = '211c2c', steps = 12, n = 5) {
+  function cable(a, b, r, sag = 0, col = '211c2c', steps = 12, n = 5, glow = 0) {
     const dir = new T.Vector3(...b).sub(new T.Vector3(...a)).normalize()
     const right = new T.Vector3(Math.abs(dir.y) > 0.9 ? 1 : 0, Math.abs(dir.y) > 0.9 ? 0 : 1, 0)
       .cross(dir)
@@ -96,7 +96,7 @@ export function builder(rects) {
       if (last)
         for (let k = 0; k < n; k++) {
           const next = (k + 1) % n
-          quad(last[k], last[next], loop[next], loop[k], col)
+          quad(last[k], last[next], loop[next], loop[k], col, 'white', glow)
         }
       last = loop
     }

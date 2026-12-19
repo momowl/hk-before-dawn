@@ -1,24 +1,12 @@
-import { stairs, bridges, cars, kerb, lamps } from './plan.js'
+import { stairs, bridges, cars, kerb, lamps, newsBoxes, timetables, timetableX } from './plan.js'
 const { pavement, run, rise, start, x: cx, width } = stairs
 const rail = width / 2 - 0.21
 const head = 1.66
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const blocked = [
   [11.94, 109.7, 1.01, 4.33],
-  ...[
-    [-1, 81],
-    [-1, 97],
-    [1, 144],
-    [-1, 153],
-    [-1, 22],
-    [1, 47],
-  ].map(([s, z]) => [14.68 * s, z, 0.65, 1.8]),
-  ...[
-    [1, 180],
-    [-1, 92],
-    [-1, 173],
-    [1, 76],
-  ].map(([s, z]) => [14.98 * s, z, 0.8, 0.8]),
+  ...newsBoxes.map(([s, z]) => [14.68 * s, z, 0.65, 1.8]),
+  ...timetables.map(([s, z]) => [timetableX * s, z, 0.8, 0.8]),
   [13.93, 167, 3.19, 8.21],
   [8.2, 110, 1.55, 6.17],
   ...cars.map(([x, z]) => [x, z, 1.28, 2.66]),

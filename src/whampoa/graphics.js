@@ -1,36 +1,12 @@
 import { random } from '../art.js'
-import { weather } from '../signs.js'
+import { lettering } from './lettering.js'
 
 // This district has a separate atlas. Shared windows, shutters, hardware and taxi tiles
 // occupy the lower half. The upper half holds the arcade, wayfinding and painted panels.
-const shops = [
-  ['海岸書房', 'COAST BOOKS', '1d515b', 'f2edcf'],
-  ['早安快線', 'MORNING EXPRESS', 'e9e5cd', '147971'],
-  ['東岸眼鏡', 'EAST OPTICAL', '143252', '83faff'],
-  ['晴日烘焙', 'BAKE HOUSE', 'b45049', 'ffe2a3'],
-  ['海風冰廳', 'BREEZE CAFE', 'f3d692', '7d263e'],
-  ['港灣藥局', 'HARBOUR PHARMACY', '146564', 'bcefd4'],
-  ['光島戲院', 'ISLE CINEMA', '242942', 'ffacc1'],
-  ['信和電訊', 'X-LINK MOBILE', '8a264a', 'fff0ce'],
-  ['藍調唱片', 'BLUE NOTE RECORDS', '164361', '5deddf'],
-  ['東港銀行', 'EASTPORT BANK', 'e8e9df', '306c89'],
-  ['千層茶室', 'TEA PAVILION', '423047', 'ffbf68'],
-  ['渡口花店', 'FERRY FLORIST', '636668', 'ffd8c4'],
-]
 export function graphics({ g, tile, fill, border, text }) {
   const r = random(7326)
   const card = (key, i, paint) => tile(key, (i % 4) * 1024, (i >> 2) * 256, 1024, 256, paint)
-  shops.forEach(([cn, en, bg, fg], i) =>
-    card('shop' + i, i, (w, h) => {
-      fill('#' + bg, 0, 0, w, h)
-      const color = '#' + fg
-      if (i % 3 === 0) border(color, w, h, 5, 14)
-      if (i % 3 === 1) for (const y of [5, 219]) fill(color, 0, y, w, 30)
-      text(cn.split('').join(' '), w / 2, 106, 128, color, 908, i % 2 ? '700' : '900')
-      text(en.split('').join(' '), w / 2, 193, 34, color, 830)
-      if (i % 4 === 0) weather(g, w, h, i, r)
-    }),
-  )
+  lettering({ g, tile, fill, border, text })
   const plaque = (key, id, title, sub, bg, ink) => {
     card(key, id, () => {
       fill(bg, 0, 0, 1024, 256)
